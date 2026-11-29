@@ -100,7 +100,8 @@ export const useUmbrellaStore = defineStore('umbrella', () => {
         ui: 'UI',
         calibration: 'CALIBRATION',
         favorites: 'FAVORITES',
-        lock: 'LOCK'
+        lock: 'LOCK',
+        pins: 'PINS'
     };
 
     // Receivers collection
@@ -110,7 +111,8 @@ export const useUmbrellaStore = defineStore('umbrella', () => {
         [identifiers.ui]: () => {},
         [identifiers.calibration]: receiveCalibrationMsg,
         [identifiers.favorites]: receiveFavoritesMsg,
-        [identifiers.lock]: receiveLockMsg
+        [identifiers.lock]: receiveLockMsg,
+        [identifiers.pins]: receivePinsMsg
     };
 
     // Receive websocket message
@@ -180,6 +182,18 @@ export const useUmbrellaStore = defineStore('umbrella', () => {
         }
     }
 
+    // Receiver for I/O pins message
+    function receivePinsMsg(msg) {
+        let pinsMsg = JSON.parse(msg);
+        for (let key in pinsMsg) {
+            if (key in settingsStore.pins) {
+                settingsStore.pins[key] = pinsMsg[key];
+            } else {
+                console.warn(`ERROR: key '${key}' not in pins.`);
+            }
+        }
+    }
+
     // Receiver for lock message
     function receiveLockMsg(msg) {
         let lockMsg = JSON.parse(msg);
@@ -240,6 +254,14 @@ export const useUmbrellaStore = defineStore('umbrella', () => {
         sendMsg(identifiers.settings, settingsStore.getRotorSettingsMsg);
     }
 
+    function sendPins(msg) {
+        sendMsg(identifiers.pins, msg);
+    }
+
+    function sendPWMFreq() {
+        sendMsg(identifiers.settings, settingsStore.getPWMFreqMsg);
+    }
+
     // *************
     return {
         hasLostConnection,
@@ -251,6 +273,8 @@ export const useUmbrellaStore = defineStore('umbrella', () => {
         resetFavorites,
         sendLock,
         sendScreen,
-        sendRotorSettings
+        sendRotorSettings,
+        sendPWMFreq,
+        sendPins
     };
 });

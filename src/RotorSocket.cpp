@@ -5,6 +5,7 @@
 #include <globals.h>
 #include <RotorController.h>    // Exposes Global: rotor_ctrl
 #include <Settings.h>
+#include <Pins.h>
 #include <Favorites.h>
 #include <Screen.h>             // Exposes Global: screen
 #include <RotorSocket.h>
@@ -43,6 +44,7 @@ namespace RotorSocket {
 
         websocket.textAll(lock_msg);
         Settings::sendSettings();
+        Pins::send();
         rotor_ctrl.messenger.sendSpeed();
         rotor_ctrl.messenger.sendCalibration();
         rotor_ctrl.messenger.sendLastRotation(false);
@@ -238,6 +240,41 @@ namespace RotorSocket {
         // Distribute to clients
         Settings::sendScreen();
       }
+
+      // Speed control via PWM
+      val = doc["usePWM"];
+      if (!val.isNull()) {
+        rotor_ctrl.setUsePWM(val.as<const bool>());
+        // Distribute to clients
+        Settings::sendRotorSettings();
+      }
+
+      // PWM frequency
+      val = doc["pwmFreq"];
+      if (!val.isNull()) {
+        rotor_ctrl.setPWMFreq(val.as<const uint32_t>());
+        // Distribute to clients
+        Settings::sendRotorSettings();
+      }
+    }
+
+    // ----- PINS -----
+    // ----------------
+    if (identifier == MSG_ID_PINS) {
+      // Deserialize JSON
+      StaticJsonDocument<192> doc;
+      DeserializationError err = deserializeJson(doc, msg + sep_idx + 1);
+
+      // Test wether deserialization succeeded
+      if (err) {
+        Serial.print("[Websocket] Error: JSON parse failed: ");
+        Serial.println(err.f_str());
+        return;
+      }
+
+      // Store and distribute to clients
+      Pins::set(doc.as<JsonVariantConst>());
+      Pins::send();
     }
 
     // ----- FAVORITES -----
