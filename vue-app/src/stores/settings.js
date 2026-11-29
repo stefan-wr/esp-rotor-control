@@ -7,6 +7,23 @@ import { useUmbrellaStore } from './umbrella.js';
 export const useSettingsStore = defineStore('settings', () => {
     const umbrellaStore = useUmbrellaStore();
 
+    // Allowed range of PWM frequency in Hz (see globals.h)
+    const pwmFreqMin = 5;
+    const pwmFreqMax = 20000;
+
+    // Allowed I/O pins for each function, keep in sync with firmware (Pins.cpp)
+    const rotPins = [16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33];
+    const generalPins = [4, 13, 14, ...rotPins];
+    const allowedPins = {
+        ccw: rotPins,
+        cw: rotPins,
+        speed: [25, 26],
+        sda: generalPins,
+        scl: generalPins,
+        led: generalPins,
+        button: generalPins
+    };
+
     // Max allowed number of favorites
     const maxFavorites = 10;
 
@@ -44,6 +61,18 @@ export const useSettingsStore = defineStore('settings', () => {
         md5: ''
     })
 
+    // I/O pins, stored on the controller and applied after reboot
+    const pins = reactive({
+        ccw: null,
+        cw: null,
+        speed: null,
+        sda: null,
+        scl: null,
+        led: null,
+        button: null,
+        rebootRequired: false
+    });
+
     // Other settings
     const settings = reactive({
         espID: '--',
@@ -52,6 +81,8 @@ export const useSettingsStore = defineStore('settings', () => {
         rssi: '--',
         hasScreen: false,
         useScreen: false,
+        usePWM: false,
+        pwmFreq: 1000,
         md5: '--',
         bootMinutes: '1786'
     });
@@ -103,6 +134,29 @@ export const useSettingsStore = defineStore('settings', () => {
     const getScreenMsg = computed(() => {
         return JSON.stringify(settings, ['useScreen']);
     });
+
+    // Get rotor settings JSON message
+    const getRotorSettingsMsg = computed(() => {
+        return JSON.stringify(settings, ['usePWM']);
+    });
+
+    // Get PWM frequency JSON message
+    const getPWMFreqMsg = computed(() => {
+        return JSON.stringify(settings, ['pwmFreq']);
+    });
+
+    // Is PWM frequency valid?
+    function isValidPWMFreq(freq) {
+        return Number.isInteger(freq) && freq >= pwmFreqMin && freq <= pwmFreqMax;
+    }
+
+    // Is I/O pin allowed for given function and not used by any other function?
+    function isValidPin(newPins, name) {
+        const isDuplicate = Object.keys(allowedPins).some(
+            (other) => other !== name && newPins[other] === newPins[name]
+        );
+        return !isDuplicate && allowedPins[name].includes(newPins[name]);
+    }
 
     // Get site of selected firmware in KBytes
     const getFirmwareKBytes = computed(() => {
@@ -290,8 +344,49 @@ export const useSettingsStore = defineStore('settings', () => {
         }
     }
 
+    // Rotor settings
+    // --------------
+
+    // Toggle on/off speed control via PWM
+    function togglePWM() {
+        if (!isLockedByElse.value) {
+            settings.usePWM = !settings.usePWM;
+            umbrellaStore.sendRotorSettings();
+        }
+    }
+
+    // Set PWM frequency
+    function setPWMFreq(freq) {
+        if (!isLockedByElse.value && isValidPWMFreq(freq)) {
+            settings.pwmFreq = freq;
+            umbrellaStore.sendPWMFreq();
+        }
+    }
+
+    // Set I/O pins, state is updated when controller responds
+    function setPins(newPins) {
+        const names = Object.keys(allowedPins);
+        if (!isLockedByElse.value && names.every((name) => isValidPin(newPins, name))) {
+            umbrellaStore.sendPins(JSON.stringify(newPins, names));
+        }
+    }
+
+    // Reset I/O pins to defaults
+    function resetPins() {
+        if (!isLockedByElse.value) {
+            umbrellaStore.sendPins(JSON.stringify({ reset: true }));
+        }
+    }
+
     // *************
     return {
+        allowedPins,
+        pins,
+        isValidPin,
+        setPins,
+        resetPins,
+        pwmFreqMin,
+        pwmFreqMax,
         calibration,
         favorites,
         settings,
@@ -303,6 +398,9 @@ export const useSettingsStore = defineStore('settings', () => {
         getFavoritesMsg,
         getLockMsg,
         getScreenMsg,
+        getRotorSettingsMsg,
+        getPWMFreqMsg,
+        isValidPWMFreq,
         getFirmwareKBytes,
         getOnTimeHumanized,
         isFirmwareValid,
@@ -315,6 +413,8 @@ export const useSettingsStore = defineStore('settings', () => {
         closeLock,
         openLock,
         resetLock,
-        toggleScreen
+        toggleScreen,
+        togglePWM,
+        setPWMFreq
     };
 });

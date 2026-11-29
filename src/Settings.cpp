@@ -4,6 +4,7 @@
 #include <Settings.h>
 #include <globals.h>
 #include <WiFiFunctions.h>
+#include <RotorController.h>    // Exposes Global: rotor_ctrl
 #include <RotorSocket.h>
 
 #define SETTINGS_BUFFER_SIZE 256
@@ -21,13 +22,15 @@ namespace Settings {
         settings_buffer = MSG_ID_SETTINGS;
         settings_buffer += "|"; 
 
-        StaticJsonDocument<256> doc;
+        StaticJsonDocument<320> doc;
         doc["version"] = version;
         doc["espID"] = esp_id;
         doc["ssid"] = WiFiFunctions::wifi_config.ssid;
         doc["rssi"] = (String)WiFi.RSSI();
         doc["hasScreen"] = has_screen;
         doc["useScreen"] = use_screen;
+        doc["usePWM"] = rotor_ctrl.rotor.getUsePWM();
+        doc["pwmFreq"] = rotor_ctrl.rotor.getPWMFreq();
         doc["md5"] = ESP.getSketchMD5();
         doc["bootMinutes"] = floor(millis() / 60000);
 
@@ -45,6 +48,19 @@ namespace Settings {
 
         serializeJson(doc, settings_buffer);
         websocket.textAll(settings_buffer); 
+    }
+
+    // => Send rotor settings to clients
+    void sendRotorSettings() {
+        settings_buffer = MSG_ID_SETTINGS;
+        settings_buffer += "|";
+
+        StaticJsonDocument<32> doc;
+        doc["usePWM"] = rotor_ctrl.rotor.getUsePWM();
+        doc["pwmFreq"] = rotor_ctrl.rotor.getPWMFreq();
+
+        serializeJson(doc, settings_buffer);
+        websocket.textAll(settings_buffer);
     }
 
     // => Send on-time to clients

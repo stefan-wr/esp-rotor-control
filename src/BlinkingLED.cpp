@@ -2,8 +2,12 @@
 #include <BlinkingLED.h>
 #include <Timer.h>
 
-BlinkingLED::BlinkingLED(const uint8_t pin, const uint8_t normal, const unsigned long interval)
-    :_pin(pin), _normal(normal), _interval(interval), _tickTimer(interval) {
+BlinkingLED::BlinkingLED(const uint8_t normal, const unsigned long interval)
+    :_normal(normal), _interval(interval), _tickTimer(interval) {}
+
+// => Initialise pin, call from setup()
+void BlinkingLED::init(const uint8_t pin) {
+    _pin = pin;
     pinMode(_pin, OUTPUT);
     write(_normal);
 }

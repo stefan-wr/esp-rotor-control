@@ -13,6 +13,9 @@ namespace Settings {
     // => Send screen setting to clients
     void sendScreen();
 
+    // => Send rotor settings to clients
+    void sendRotorSettings();
+
     // => Send on-time to clients
     void sendBootTime();
 }

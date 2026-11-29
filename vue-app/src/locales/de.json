@@ -183,6 +183,33 @@
       "title": "Sanftes Anfahren",
       "dscr": "Wenn aktiviert, fährt der Rotor langsam an und beschleunigt sanft auf die eingestellte Geschwindigkeit."
     },
+    "pwm": {
+      "title": "PWM-Geschwindigkeitsregelung",
+      "dscr": "Regelt die Geschwindigkeit des Rotors über Pulsweitenmodulation (PWM) der Drehrichtungs-Ausgänge. Wenn aktiviert, ist der analoge Geschwindigkeits-Ausgang abgeschaltet. Gilt für alle Benutzer.",
+      "freqLabel": "PWM-Frequenz in Hz ({min} – {max})",
+      "freqDscr": "Die richtige Frequenz hängt von der Leistungsstufe ab, die den Motor ansteuert. Bitte deren Datenblatt beachten.",
+      "freqBtnDscr": "PWM-Frequenz bestätigen und anwenden.",
+      "groupSSR": "AC-Motor mit Halbleiterrelais (SSR)",
+      "groupInverter": "AC-Motor mit Umrichter / Chopper (IGBT, MOSFET)",
+      "groupDC": "DC-Motor"
+    },
+    "pins": {
+      "title": "I/O-Pins",
+      "dscr": "Lege die GPIO-Pins des ESP32 fest. Änderungen werden nach einem Neustart übernommen.",
+      "ccw": "Drehung gegen den Uhrzeigersinn (CCW)",
+      "cw": "Drehung im Uhrzeigersinn (CW)",
+      "speed": "Geschwindigkeit (DAC)",
+      "sda": "I²C-Daten (SDA)",
+      "scl": "I²C-Takt (SCL)",
+      "led": "Status-LED",
+      "button": "Taster",
+      "btnDscr": "I/O-Pins speichern.",
+      "resetDscr": "Stellt die Standard-Pins wieder her.",
+      "duplicate": "Jeder Pin darf nur einmal verwendet werden.",
+      "rebootRequired": "Die neuen Pins werden nach dem nächsten Neustart übernommen.",
+      "confirm": "Diese I/O-Pins speichern?\n\nFalsche Pins können den Rotor unbeabsichtigt starten oder angeschlossene Hardware beschädigen. Passe die Verdrahtung an, bevor das Gerät wieder eingeschaltet wird.",
+      "confirmReset": "Standard-Pins wiederherstellen?\n\nDie Verdrahtung muss zu den Standard-Pins passen."
+    },
     "screen": {
       "title": "Bildschirm",
       "dscr": "Aktiviere / Deaktiviere die Mini-Anzeige am Gerät."
