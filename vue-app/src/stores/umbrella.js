@@ -1,4 +1,5 @@
 import { ref } from 'vue';
+import { deviceSocketUrl } from '@/basePath';
 import { defineStore } from 'pinia';
 
 import { useRotorStore } from './rotor.js';
@@ -48,7 +49,7 @@ export const useUmbrellaStore = defineStore('umbrella', () => {
     const socket = {
         gateway: import.meta.env.DEV
             ? import.meta.env.VITE_SOCKET_GATEWAY
-            : `ws://${window.location.host}/ws`,
+            : deviceSocketUrl('ws'),
         socket: null
     };
 

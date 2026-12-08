@@ -29,6 +29,7 @@
 </template>
 
 <script setup>
+import { deviceUrl } from '@/basePath';
 import SettingCard from '@/components/settings/SettingCard.vue';
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
@@ -46,7 +47,7 @@ const waitingForReboot = ref(false);
 function reboot() {
   rebootBtn.value.style.width = String(rebootBtn.value.offsetWidth) + 'px';
   waitingForReboot.value = true;
-  fetch('/reboot')
+  fetch(deviceUrl('reboot'))
     .then(() => {
       router.push({ name: 'reboot' });
     })

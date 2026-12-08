@@ -32,6 +32,7 @@
 </template>
 
 <script setup>
+import { deviceUrl } from '@/basePath';
 import SettingCard from '@/components/settings/SettingCard.vue';
 import { useSettingsStore } from '@/stores/settings';
 import { useRouter } from 'vue-router';
@@ -53,7 +54,7 @@ function disconnect(event) {
   if (confirm(t('settings.network.alert'))) {
     disconnectBtn.value.style.width = String(disconnectBtn.value.offsetWidth) + 'px';
     waitingForDisconnect.value = true;
-    fetch('/disconnect')
+    fetch(deviceUrl('disconnect'))
       .then(() => {
         router.push({ name: 'disconnect' });
       })
