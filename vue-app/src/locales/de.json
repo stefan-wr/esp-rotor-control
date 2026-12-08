@@ -119,6 +119,13 @@
       "minutes": "0 Minuten | 1 Minute | {count} Minuten",
       "and": "und"
     },
+    "hostname": {
+      "title": "Hostname",
+      "dscr": "Name von RotorControl im Netzwerk, verwendet für DHCP/DNS und mDNS ({example}). Erlaubt sind 1 bis 31 Zeichen: a-z, 0-9 und '-', nicht am Anfang oder Ende. Wird nach einem Neustart wirksam.",
+      "btnDscr": "Hostname speichern.",
+      "invalid": "Ungültiger Hostname.",
+      "pending": "Gespeichert. Starte RotorControl neu, um den neuen Hostnamen zu übernehmen."
+    },
     "firmware": {
       "title": "Firmware Version",
       "dscr": "Suche nach vefügbaren Firmware Versionen.",
@@ -132,6 +139,14 @@
       "old": "Alt",
       "new": "Neu",
       "error": "Die Suche nach verfügbaren Firmwares ist fehlgeschagen."
+    },
+    "firmwareSource": {
+      "title": "Firmware-Quelle",
+      "dscr": "URL der JSON-Datei mit den verfügbaren Firmware-Versionen. Sie wird von der Suche unter \"Firmware-Version\" verwendet. Leer lassen und speichern stellt die Standard-URL wieder her.",
+      "btnDscr": "URL speichern.",
+      "resetDscr": "Standard-URL wiederherstellen.",
+      "invalid": "Die URL muss mit http:// oder https:// beginnen und darf höchstens 200 Zeichen lang sein.",
+      "hint": "Der Server muss Cross-Origin-Anfragen (CORS) von dieser Seite erlauben."
     },
     "update": {
       "title": "Firmware Update",
@@ -183,6 +198,38 @@
       "title": "Sanftes Anfahren",
       "dscr": "Wenn aktiviert, fährt der Rotor langsam an und beschleunigt sanft auf die eingestellte Geschwindigkeit."
     },
+    "pwm": {
+      "title": "PWM-Geschwindigkeitsregelung",
+      "dscr": "Regelt die Geschwindigkeit des Rotors über Pulsweitenmodulation (PWM) der Drehrichtungs-Ausgänge. Wenn aktiviert, ist der analoge Geschwindigkeits-Ausgang abgeschaltet. Gilt für alle Benutzer.",
+      "freqLabel": "PWM-Frequenz in Hz ({min} – {max})",
+      "freqDscr": "Die richtige Frequenz hängt von der Leistungsstufe ab, die den Motor ansteuert. Bitte deren Datenblatt beachten.",
+      "freqBtnDscr": "PWM-Frequenz bestätigen und anwenden.",
+      "groupSSR": "AC-Motor mit Halbleiterrelais (SSR)",
+      "groupInverter": "AC-Motor mit Umrichter / Chopper (IGBT, MOSFET)",
+      "groupDC": "DC-Motor"
+    },
+    "pins": {
+      "title": "I/O-Pins",
+      "dscr": "Lege die GPIO-Pins des ESP32 fest. Änderungen werden nach einem Neustart übernommen.",
+      "ccw": "Drehung gegen den Uhrzeigersinn (CCW)",
+      "cw": "Drehung im Uhrzeigersinn (CW)",
+      "speed": "Geschwindigkeit (DAC)",
+      "sda": "I²C-Daten (SDA)",
+      "scl": "I²C-Takt (SCL)",
+      "led": "Status-LED",
+      "button": "Taster",
+      "btnDscr": "I/O-Pins speichern.",
+      "resetDscr": "Stellt die Standard-Pins wieder her.",
+      "duplicate": "Jeder Pin darf nur einmal verwendet werden.",
+      "rebootRequired": "Die neuen Pins werden nach dem nächsten Neustart übernommen.",
+      "confirm": "Diese I/O-Pins speichern?\n\nFalsche Pins können den Rotor unbeabsichtigt starten oder angeschlossene Hardware beschädigen. Passe die Verdrahtung an, bevor das Gerät wieder eingeschaltet wird.",
+      "confirmReset": "Standard-Pins wiederherstellen?\n\nDie Verdrahtung muss zu den Standard-Pins passen.",
+      "notes": {
+        "boot": "BOOT-Taster, beim Einschalten nicht drücken",
+        "strapping": "Strapping-Pin",
+        "inputOnly": "nur Eingang, externer Pull-up nötig"
+      }
+    },
     "screen": {
       "title": "Bildschirm",
       "dscr": "Aktiviere / Deaktiviere die Mini-Anzeige am Gerät."
@@ -200,7 +247,17 @@
   "calibration": {
     "voltage": {
       "title": "Positions-Spannung",
-      "dscr": "Die aktuell gemessene Positions-Spannung des Rotors. Mithilfe der Kalibrierung wird aus dieser Spannung die Rotor-Position berechnet."
+      "dscr": "Die aktuell gemessene Positions-Spannung des Rotors, am Rotor-Anschluss (vor dem Spannungsteiler) und am ADC-Eingang (nach dem Spannungsteiler). Mithilfe der Kalibrierung wird aus der ADC-Eingangsspannung die Rotor-Position berechnet.",
+      "rotor": "Rotor-Spannung",
+      "rotorDscr": "Spannung am Rotor-Anschluss, vor dem Spannungsteiler. Berechnet aus der ADC-Eingangsspannung und dem unten eingestellten Spannungsteiler.",
+      "adc": "ADC-Eingang",
+      "adcDscr": "Direkt am Eingang des A/D-Wandlers gemessene Spannung, nach dem Spannungsteiler."
+    },
+    "divider": {
+      "title": "Spannungsteiler",
+      "dscr": "Widerstandswerte des Spannungsteilers zwischen dem Positions-Ausgang des Rotors und dem ADC-Eingang. Sie werden nur zur Anzeige der Rotor-Spannung verwendet und beeinflussen die Kalibrierung nicht.",
+      "factor": "Teilerfaktor (R1 + R2) / R2",
+      "btnDscr": "Widerstandswerte übernehmen. Leere Felder behalten ihren aktuellen Wert."
     },
     "current": {
       "title": "Aktuelle Kalibrierung",

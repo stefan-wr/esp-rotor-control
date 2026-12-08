@@ -6,7 +6,7 @@
 
 class BlinkingLED {
 private:
-    uint8_t _pin;
+    uint8_t _pin = 0;
     uint8_t _normal;
     unsigned long _interval;
     bool _isLocked;
@@ -17,7 +17,10 @@ private:
 
 public:
     // Constructor
-    BlinkingLED(const uint8_t pin, const uint8_t normal, const unsigned long interval);
+    BlinkingLED(const uint8_t normal, const unsigned long interval);
+
+    // => Initialise pin, call from setup()
+    void init(const uint8_t pin);
 
     // => Set blink interval
     void setInterval(const unsigned long interval);

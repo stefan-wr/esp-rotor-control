@@ -10,7 +10,7 @@
     <ShakeOnToggle class="man-cal-inputs border-box" ref="manForm">
       <span></span>
       <label for="azimuth-1" class="small txt-dark">{{ $t('commons.azimut') }} in °</label>
-      <label for="adc-1" class="small txt-dark">{{ $t('commons.voltage') }} in V</label>
+      <label for="adc-1" class="small txt-dark">{{ $t('calibration.voltage.adc') }} in V</label>
 
       <!-- Position 1 -->
       <span>Pos.&nbsp;1</span>

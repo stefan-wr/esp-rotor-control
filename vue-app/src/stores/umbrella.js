@@ -1,4 +1,5 @@
 import { ref } from 'vue';
+import { deviceSocketUrl } from '@/basePath';
 import { defineStore } from 'pinia';
 
 import { useRotorStore } from './rotor.js';
@@ -48,7 +49,7 @@ export const useUmbrellaStore = defineStore('umbrella', () => {
     const socket = {
         gateway: import.meta.env.DEV
             ? import.meta.env.VITE_SOCKET_GATEWAY
-            : `ws://${window.location.host}/ws`,
+            : deviceSocketUrl('ws'),
         socket: null
     };
 
@@ -100,7 +101,8 @@ export const useUmbrellaStore = defineStore('umbrella', () => {
         ui: 'UI',
         calibration: 'CALIBRATION',
         favorites: 'FAVORITES',
-        lock: 'LOCK'
+        lock: 'LOCK',
+        pins: 'PINS'
     };
 
     // Receivers collection
@@ -110,7 +112,8 @@ export const useUmbrellaStore = defineStore('umbrella', () => {
         [identifiers.ui]: () => {},
         [identifiers.calibration]: receiveCalibrationMsg,
         [identifiers.favorites]: receiveFavoritesMsg,
-        [identifiers.lock]: receiveLockMsg
+        [identifiers.lock]: receiveLockMsg,
+        [identifiers.pins]: receivePinsMsg
     };
 
     // Receive websocket message
@@ -119,7 +122,10 @@ export const useUmbrellaStore = defineStore('umbrella', () => {
         updateTimeOfLastMsg();
 
         // Split msg-type-identifier from JSON data
-        var [identifier, msg] = event.data.split('|');
+        // Split at the first '|' only, message content may contain '|'
+        const sepIdx = event.data.indexOf('|');
+        const identifier = sepIdx < 0 ? event.data : event.data.slice(0, sepIdx);
+        const msg = sepIdx < 0 ? '' : event.data.slice(sepIdx + 1);
 
         // Receive JSON message
         if (receivers.hasOwnProperty(identifier)) {
@@ -180,6 +186,18 @@ export const useUmbrellaStore = defineStore('umbrella', () => {
         }
     }
 
+    // Receiver for I/O pins message
+    function receivePinsMsg(msg) {
+        let pinsMsg = JSON.parse(msg);
+        for (let key in pinsMsg) {
+            if (key in settingsStore.pins) {
+                settingsStore.pins[key] = pinsMsg[key];
+            } else {
+                console.warn(`ERROR: key '${key}' not in pins.`);
+            }
+        }
+    }
+
     // Receiver for lock message
     function receiveLockMsg(msg) {
         let lockMsg = JSON.parse(msg);
@@ -220,6 +238,14 @@ export const useUmbrellaStore = defineStore('umbrella', () => {
         sendMsg(identifiers.calibration, settingsStore.getCalibrationMsg(a1, u1, a2, u2));
     }
 
+    function sendDivider(r1, r2) {
+        sendMsg(identifiers.calibration, settingsStore.getDividerMsg(r1, r2));
+    }
+
+    function sendConfig(config) {
+        sendMsg(identifiers.settings, JSON.stringify(config));
+    }
+
     function sendFavorites() {
         sendMsg(identifiers.favorites, settingsStore.getFavoritesMsg);
     }
@@ -240,6 +266,14 @@ export const useUmbrellaStore = defineStore('umbrella', () => {
         sendMsg(identifiers.settings, settingsStore.getRotorSettingsMsg);
     }
 
+    function sendPins(msg) {
+        sendMsg(identifiers.pins, msg);
+    }
+
+    function sendPWMFreq() {
+        sendMsg(identifiers.settings, settingsStore.getPWMFreqMsg);
+    }
+
     // *************
     return {
         hasLostConnection,
@@ -247,10 +281,14 @@ export const useUmbrellaStore = defineStore('umbrella', () => {
         sendSpeed,
         sendTarget,
         sendCalibration,
+        sendDivider,
+        sendConfig,
         sendFavorites,
         resetFavorites,
         sendLock,
         sendScreen,
-        sendRotorSettings
+        sendRotorSettings,
+        sendPWMFreq,
+        sendPins
     };
 });

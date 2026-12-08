@@ -7,6 +7,35 @@ import { useUmbrellaStore } from './umbrella.js';
 export const useSettingsStore = defineStore('settings', () => {
     const umbrellaStore = useUmbrellaStore();
 
+    // Allowed range of PWM frequency in Hz (see globals.h)
+    const pwmFreqMin = 5;
+    const pwmFreqMax = 20000;
+
+    // Allowed I/O pins for each function, keep in sync with firmware (Pins.cpp)
+    // ESP32-WROOM-32 (DevKit V4). Never used: 1, 3 (serial), 6 - 11 (flash),
+    // 12 (flash voltage strapping), 36, 39 (spurious interrupts with WiFi).
+    const rotPins = [16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33];
+    const generalPins = [4, 5, 13, 14, 15, ...rotPins].sort((a, b) => a - b);
+    const allowedPins = {
+        ccw: rotPins,
+        cw: rotPins,
+        speed: [25, 26],
+        sda: generalPins,
+        scl: generalPins,
+        led: [2, ...generalPins],
+        button: [0, ...generalPins, 34, 35]
+    };
+
+    // Notes shown next to pins with restrictions (i18n keys in settings.pins.notes)
+    const pinNotes = {
+        0: 'boot',
+        2: 'strapping',
+        5: 'strapping',
+        15: 'strapping',
+        34: 'inputOnly',
+        35: 'inputOnly'
+    };
+
     // Max allowed number of favorites
     const maxFavorites = 10;
 
@@ -20,7 +49,17 @@ export const useSettingsStore = defineStore('settings', () => {
         u2: 0.0,
         a1: 0.0,
         a2: 0.0,
-        offset: 0.0
+        offset: 0.0,
+        r1: 100000,  // Voltage divider, Rotor -- R1 -- ADC input
+        r2: 35000    // Voltage divider, ADC input -- R2 -- GND
+    });
+
+    // Factor from ADC input voltage to rotor voltage, (R1 + R2) / R2
+    const dividerFactor = computed(() => {
+        if (!(calibration.r2 > 0)) {
+            return 1.0;
+        }
+        return (calibration.r1 + calibration.r2) / calibration.r2;
     });
 
     // Favorites [{id, name, angle},...]
@@ -44,6 +83,18 @@ export const useSettingsStore = defineStore('settings', () => {
         md5: ''
     })
 
+    // I/O pins, stored on the controller and applied after reboot
+    const pins = reactive({
+        ccw: null,
+        cw: null,
+        speed: null,
+        sda: null,
+        scl: null,
+        led: null,
+        button: null,
+        rebootRequired: false
+    });
+
     // Other settings
     const settings = reactive({
         espID: '--',
@@ -52,9 +103,16 @@ export const useSettingsStore = defineStore('settings', () => {
         rssi: '--',
         hasScreen: false,
         useScreen: false,
+        usePWM: false,
+        pwmFreq: 1000,
         md5: '--',
-        bootMinutes: '1786'
+        bootMinutes: '1786',
+        hostname: '',
+        firmwareUrl: ''
     });
+
+    // Default URL of the list of available firmware versions
+    const defaultFirmwareUrl = 'https://www.wraase.de/rotorcontrol/firmwares.json';
 
     // *************
     //    Getters
@@ -85,6 +143,11 @@ export const useSettingsStore = defineStore('settings', () => {
         return JSON.stringify(cal);
     }
 
+    // Get voltage divider JSON message
+    function getDividerMsg(r1_value, r2_value) {
+        return JSON.stringify({ r1: r1_value, r2: r2_value });
+    }
+
     // Get favorites JSON message, use unreffed copy sorted by ID
     const getFavoritesMsg = computed(() => {
         let copy = JSON.parse(JSON.stringify(favorites.array));
@@ -104,6 +167,29 @@ export const useSettingsStore = defineStore('settings', () => {
         return JSON.stringify(settings, ['useScreen']);
     });
 
+    // Get rotor settings JSON message
+    const getRotorSettingsMsg = computed(() => {
+        return JSON.stringify(settings, ['usePWM']);
+    });
+
+    // Get PWM frequency JSON message
+    const getPWMFreqMsg = computed(() => {
+        return JSON.stringify(settings, ['pwmFreq']);
+    });
+
+    // Is PWM frequency valid?
+    function isValidPWMFreq(freq) {
+        return Number.isInteger(freq) && freq >= pwmFreqMin && freq <= pwmFreqMax;
+    }
+
+    // Is I/O pin allowed for given function and not used by any other function?
+    function isValidPin(newPins, name) {
+        const isDuplicate = Object.keys(allowedPins).some(
+            (other) => other !== name && newPins[other] === newPins[name]
+        );
+        return !isDuplicate && allowedPins[name].includes(newPins[name]);
+    }
+
     // Get site of selected firmware in KBytes
     const getFirmwareKBytes = computed(() => {
         if (firmware.size == 0) {
@@ -119,7 +205,7 @@ export const useSettingsStore = defineStore('settings', () => {
             firmware.name === '--' ||
             firmware.name.split('.').pop() !== 'bin' ||
             firmware.size === 0 ||
-            firmware.size > 1310720 ||
+            firmware.size > 1638400 ||  // MAX_FIRMWARE_SIZE in Firmware.cpp
             firmware.md5 === '' ||
             firmware.md5.length !== 32
             ) {
@@ -290,9 +376,54 @@ export const useSettingsStore = defineStore('settings', () => {
         }
     }
 
+    // Rotor settings
+    // --------------
+
+    // Toggle on/off speed control via PWM
+    function togglePWM() {
+        if (!isLockedByElse.value) {
+            settings.usePWM = !settings.usePWM;
+            umbrellaStore.sendRotorSettings();
+        }
+    }
+
+    // Set PWM frequency
+    function setPWMFreq(freq) {
+        if (!isLockedByElse.value && isValidPWMFreq(freq)) {
+            settings.pwmFreq = freq;
+            umbrellaStore.sendPWMFreq();
+        }
+    }
+
+    // Set I/O pins, state is updated when controller responds
+    function setPins(newPins) {
+        const names = Object.keys(allowedPins);
+        if (!isLockedByElse.value && names.every((name) => isValidPin(newPins, name))) {
+            umbrellaStore.sendPins(JSON.stringify(newPins, names));
+        }
+    }
+
+    // Reset I/O pins to defaults
+    function resetPins() {
+        if (!isLockedByElse.value) {
+            umbrellaStore.sendPins(JSON.stringify({ reset: true }));
+        }
+    }
+
     // *************
     return {
+        allowedPins,
+        pinNotes,
+        pins,
+        isValidPin,
+        setPins,
+        resetPins,
+        pwmFreqMin,
+        pwmFreqMax,
         calibration,
+        defaultFirmwareUrl,
+        dividerFactor,
+        getDividerMsg,
         favorites,
         settings,
         lock,
@@ -303,6 +434,9 @@ export const useSettingsStore = defineStore('settings', () => {
         getFavoritesMsg,
         getLockMsg,
         getScreenMsg,
+        getRotorSettingsMsg,
+        getPWMFreqMsg,
+        isValidPWMFreq,
         getFirmwareKBytes,
         getOnTimeHumanized,
         isFirmwareValid,
@@ -315,6 +449,8 @@ export const useSettingsStore = defineStore('settings', () => {
         closeLock,
         openLock,
         resetLock,
-        toggleScreen
+        toggleScreen,
+        togglePWM,
+        setPWMFreq
     };
 });

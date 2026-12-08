@@ -23,7 +23,7 @@
           <span class="no-wrap r-align" :title="'Pos 1. ' + $t('commons.azimut')"
             >{{ settingsStore.calibration.a1 }}°</span
           >
-          <span class="no-wrap r-align" :title="'Pos 1. ' + $t('commons.voltage')"
+          <span class="no-wrap r-align" :title="'Pos 1. ' + $t('calibration.voltage.adc') + ' (' + $t('calibration.voltage.rotor') + ': ' + (settingsStore.calibration.u1 * settingsStore.dividerFactor).toFixed(3) + ' V)'"
             >{{ settingsStore.calibration.u1 }} V</span
           >
         </div>
@@ -33,7 +33,7 @@
           <span class="no-wrap r-align" :title="'Pos 2. ' + $t('commons.azimut')"
             >{{ settingsStore.calibration.a2 }}°</span
           >
-          <span class="no-wrap r-align" :title="'Pos 2. ' + $t('commons.voltage')"
+          <span class="no-wrap r-align" :title="'Pos 2. ' + $t('calibration.voltage.adc') + ' (' + $t('calibration.voltage.rotor') + ': ' + (settingsStore.calibration.u2 * settingsStore.dividerFactor).toFixed(3) + ' V)'"
             >{{ settingsStore.calibration.u2 }} V</span
           >
         </div>
@@ -55,7 +55,7 @@ const settingsStore = useSettingsStore();
 
 function resetCalibration(event) {
   if (confirm(t('calibration.current.confirmMessage'))) {
-    umbrellaStore.sendCalibration(0.0, 0.05, 450, 4.1);
+    umbrellaStore.sendCalibration(0.0, 0.0333, 450, 2.7333);
   }
 }
 </script>

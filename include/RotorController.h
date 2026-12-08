@@ -47,8 +47,12 @@ namespace Rotor {
         // => Get smooth speed scaling factor, using tanh
         float getSpeedRampFactor(const float x, const float gradient) const;
 
-        // => Set current rotor speed (DAC), doesn't distribute to clients
+        // => Set current rotor speed (PWM on rotation pins or DAC), doesn't distribute to clients
         void setCurrentSpeed(const uint8_t spd);
+
+        // => Save / load max speed to / from PREFS
+        void saveMaxSpeed() const;
+        void loadMaxSpeed();
 
 
     public:
@@ -83,9 +87,16 @@ namespace Rotor {
         // => Stop rotor, distribute new state to clients
         void stop(const bool distribute = true);
 
-        // => Set max rotor speed, distribute new state to clients.
-        // Is applied to DAC only if speed is not ramping up / down.
+        // => Set and save max rotor speed, distribute new state to clients.
+        // Is applied to rotor only if speed is not ramping up / down.
         void setMaxSpeed(const uint8_t spd);
+
+        // => Enable / disable speed control via PWM on rotation pins.
+        // While enabled, the speed pin (DAC) is turned off.
+        void setUsePWM(const bool enable);
+
+        // => Set PWM frequency in Hz
+        void setPWMFreq(const uint32_t freq);
 
         // => Set calibration parameters, distribute new state to clients
         void setCalibration(const float u1, const float u2,
@@ -93,6 +104,9 @@ namespace Rotor {
 
         // => Set angle-offset, distribute new state to clients
         void setAngleOffset(const int offset);
+
+        // => Set voltage divider resistor values in Ohm
+        void setDivider(const float r1, const float r2);
 
         // => Auto-rotate to to given angle.
         // If use_overlap is true -> choose shortest path to angle, include overlap region.
@@ -104,7 +118,7 @@ namespace Rotor {
         // If angular-speed is zero 3s into auto-rotation, start 3s timeout.
         void watchAutoRotation();
 
-        // => Set smooth speed to DAC.
+        // => Set smooth speed.
         // To be called continously from main loop if speed ramp is active
         void watchSmoothSpeedRamp();
 

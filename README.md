@@ -33,6 +33,8 @@
   + [Connect to WiFi Network](#connect-to-wifi-network)
   + [Open UI](#open-ui)
 * [Calibration](#calibration)
+  + [Voltage Divider](#voltage-divider)
+* [Reverse Proxy](#reverse-proxy)
 * [Security](#security)
 
 
@@ -51,7 +53,7 @@ To build your own RotorControl device, you need the following components:
 The links are only suggestions; various suppliers offer these parts.
 
 ### Pin Configuration
-The project uses the following pin configuration. Some of these pins can be changed in `include/globals.h`.
+The project uses the following pin configuration. The pins can be changed in the UI under **Settings > System > I/O Pins** (applied after a reboot). The defaults are defined in `include/globals.h`.
 | Hardware Pin | ESP Pin | Description / Function |
 | ------------ | ------- | ----------- |
 | LED $+$ | ESP Pin 19 | Status LED |
@@ -127,9 +129,40 @@ To reset RotorControl to **setup mode**, press and hold the push button for a fe
 ### Open UI
 Once the ESP is succesfully connected, you can begin using RotorControl and access the user interface. To do so, open a browser on any device connected to the same network as the ESP and navigate to `rotor.local`. If you changed the default port, use `rotor.local:[port]` instead, replacing `[port]` with the specific port number you configured.
 
+The hostname (default `rotor`) is used for both DHCP/DNS and mDNS. It can be changed under `Settings > System > Hostname` and takes effect after a reboot.
+
 ## Calibration
 To ensure RotorControl displays the correct rotor position, calibration is required.
 To calibrate, go to `Settings > Calibration > Rotor Calibration` and choose either the guided, or manual calibration process. Before, ensure the physical control unit of the rotator is calibrated, too.
+
+The calibration voltages are the voltages measured at the ADC input (after the voltage divider).
+
+### Voltage Divider
+The rotor's position voltage is fed to the ADS1115 through a voltage divider: `Rotor -- R1 -- ADC input -- R2 -- GND`.
+`Settings > Calibration > Positional Voltage` shows both the voltage at the ADC input and the voltage at the rotor connector, calculated as `U_rotor = U_adc * (R1 + R2) / R2`.
+Enter your resistor values under `Settings > Calibration > Voltage Divider` (default: R1 = 100 kΩ, R2 = 35 kΩ). They only affect the displayed rotor voltage, not the calibration.
+
+## Reverse Proxy
+The UI uses relative URLs only, so it can be served behind a reverse proxy, also under a sub-path. The WebSocket uses `wss://` when the page is loaded via `https://`.
+The proxy must strip the sub-path and pass WebSocket upgrades through. Example for nginx, serving RotorControl at `https://example.org/rotor/`:
+
+```nginx
+location = /rotor {
+    return 301 /rotor/;
+}
+
+location /rotor/ {
+    proxy_pass http://rotor.local/;          # trailing slash strips /rotor/
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;  # WebSocket at /rotor/ws
+    proxy_set_header Connection "upgrade";
+    proxy_set_header Host $host;
+    proxy_read_timeout 1h;
+    client_max_body_size 2m;                 # firmware upload
+}
+```
+
+Routes in the UI use the URL hash (e.g. `/rotor/#/settings/system`). Old links like `/settings/system` are converted automatically.
 
 ## Security
 While RotorControl can be used to control a rotator over the internet, it is strongly recommended to do so only via a VPN connection to your network!

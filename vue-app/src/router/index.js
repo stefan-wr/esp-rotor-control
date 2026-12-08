@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from 'vue-router';
+import { createRouter, createWebHashHistory } from 'vue-router';
 import MainView from '../views/MainView.vue';
 import SettingsView from '../views/SettingsView.vue';
 //import SettingsViewOld from '../views/SettingsViewOld.vue';
@@ -11,7 +11,8 @@ import SettingsCalibration from '../components/settings/SettingsCalibration.vue'
 import SettingsLicenses from '../components/settings/SettingsLicenses.vue';
 
 const router = createRouter({
-    history: createWebHistory(import.meta.env.BASE_URL),
+    // Hash history: works directly and behind a reverse proxy under any sub-path
+    history: createWebHashHistory(),
     routes: [
         // Root Page
         // ---------

@@ -120,6 +120,14 @@
       "downloadDscr": "Download firmware file.",
       "error": "Searching for available firmware failed."
     },
+    "firmwareSource": {
+      "title": "Firmware Source",
+      "dscr": "URL of the JSON file that lists available firmware versions. It is used by the search under \"Firmware Version\". Leave empty and save to restore the default.",
+      "btnDscr": "Save URL.",
+      "resetDscr": "Restore default URL.",
+      "invalid": "The URL must start with http:// or https:// and be at most 200 characters long.",
+      "hint": "The server must allow cross-origin requests (CORS) from this page."
+    },
     "reboot": {
       "title": "Reboot",
       "dscr": "Reboots the RotorControl device. Network settings will be retained.",
@@ -132,6 +140,13 @@
       "hours": "0 hours | 1 hour | {count} hours",
       "minutes": "0 minutes | 1 minute | {count} minutes",
       "and": "and"
+    },
+    "hostname": {
+      "title": "Hostname",
+      "dscr": "Name of RotorControl in the network, used for DHCP/DNS and mDNS ({example}). Allowed are 1 to 31 characters: a-z, 0-9 and '-', not at the beginning or end. Takes effect after a reboot.",
+      "btnDscr": "Save hostname.",
+      "invalid": "Invalid hostname.",
+      "pending": "Saved. Reboot RotorControl to apply the new hostname."
     },
     "update": {
       "title": "Firmware Update",
@@ -183,10 +198,42 @@
       "title": "Smooth Acceleration",
       "dscr": "When activated, the rotor starts rotating slowly and accelerates smoothly to the set speed."
     },
+    "pwm": {
+      "title": "PWM Speed Control",
+      "dscr": "Controls the rotor speed by pulse width modulation (PWM) of the rotation outputs. When activated, the analog speed output is turned off. Applies to all users.",
+      "freqLabel": "PWM frequency in Hz ({min} – {max})",
+      "freqDscr": "The right frequency depends on the power stage driving the motor. Please check its data sheet.",
+      "freqBtnDscr": "Confirm and apply PWM frequency.",
+      "groupSSR": "AC motor with solid state relay",
+      "groupInverter": "AC motor with inverter / chopper (IGBT, MOSFET)",
+      "groupDC": "DC motor"
+    },
     "lock": {
       "dscr": "Reset the lock status and release the rotor for all users.",
       "btnDscr": "Resets the rotor lock.",
       "alert": "The rotor lock has been reset."
+    },
+    "pins": {
+      "title": "I/O Pins",
+      "dscr": "Assign the GPIO pins of the ESP32. Changes are applied after a reboot.",
+      "ccw": "Rotate counterclockwise (CCW)",
+      "cw": "Rotate clockwise (CW)",
+      "speed": "Speed (DAC)",
+      "sda": "I²C data (SDA)",
+      "scl": "I²C clock (SCL)",
+      "led": "Status LED",
+      "button": "Push button",
+      "btnDscr": "Save I/O pins.",
+      "resetDscr": "Restores default I/O pins.",
+      "duplicate": "Each pin can only be used once.",
+      "rebootRequired": "The new pins are applied after the next reboot.",
+      "confirm": "Save these I/O pins?\n\nWrong pins may start the rotor unintentionally or damage connected hardware. Adjust the wiring before turning the device back on.",
+      "confirmReset": "Restore default I/O pins?\n\nThe wiring has to match the default pins.",
+      "notes": {
+        "boot": "BOOT button, do not press during power-up",
+        "strapping": "strapping pin",
+        "inputOnly": "input only, needs external pull-up"
+      }
     },
     "screen": {
       "title": "Display",
@@ -200,7 +247,17 @@
   "calibration": {
     "voltage": {
       "title": "Positional Voltage",
-      "dscr": "The currently measured position voltage of the rotor. The rotor position is calculated from this voltage with the use of the calibration parameters."
+      "dscr": "The currently measured position voltage of the rotor, at the rotor connector (before the voltage divider) and at the ADC input (after the voltage divider). The rotor position is calculated from the ADC input voltage with the use of the calibration parameters.",
+      "rotor": "Rotor voltage",
+      "rotorDscr": "Voltage at the rotor connector, before the voltage divider. Calculated from the ADC input voltage and the voltage divider below.",
+      "adc": "ADC input",
+      "adcDscr": "Voltage measured directly at the input of the A/D converter, after the voltage divider."
+    },
+    "divider": {
+      "title": "Voltage Divider",
+      "dscr": "Resistor values of the voltage divider between the rotor's position output and the ADC input. They are only used to display the rotor voltage. Changing them does not affect the calibration.",
+      "factor": "Divider factor (R1 + R2) / R2",
+      "btnDscr": "Apply resistor values. Empty fields keep their current value."
     },
     "current": {
       "title": "Current Calibration",
