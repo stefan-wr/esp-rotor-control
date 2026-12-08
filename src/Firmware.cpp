@@ -68,7 +68,7 @@ namespace Firmware {
             }
 
             // File size not suitable
-            if (0 >= firmware.size > MAX_FIRMWARE_SIZE) {
+            if (firmware.size <= 0 || firmware.size > MAX_FIRMWARE_SIZE) {
                 Serial.println("[ESP] Firmware update request denied, file size unsuitable.");
                 return request->send(200, "text/plain", "denied");
             }

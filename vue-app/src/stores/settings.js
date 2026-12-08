@@ -139,7 +139,7 @@ export const useSettingsStore = defineStore('settings', () => {
             firmware.name === '--' ||
             firmware.name.split('.').pop() !== 'bin' ||
             firmware.size === 0 ||
-            firmware.size > 1310720 ||
+            firmware.size > 1638400 ||  // MAX_FIRMWARE_SIZE in Firmware.cpp
             firmware.md5 === '' ||
             firmware.md5.length !== 32
             ) {
