@@ -228,7 +228,12 @@
       "duplicate": "Each pin can only be used once.",
       "rebootRequired": "The new pins are applied after the next reboot.",
       "confirm": "Save these I/O pins?\n\nWrong pins may start the rotor unintentionally or damage connected hardware. Adjust the wiring before turning the device back on.",
-      "confirmReset": "Restore default I/O pins?\n\nThe wiring has to match the default pins."
+      "confirmReset": "Restore default I/O pins?\n\nThe wiring has to match the default pins.",
+      "notes": {
+        "boot": "BOOT button, do not press during power-up",
+        "strapping": "strapping pin",
+        "inputOnly": "input only, needs external pull-up"
+      }
     },
     "screen": {
       "title": "Display",

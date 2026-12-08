@@ -28,7 +28,7 @@
             :disabled="settingsStore.isLockedByElse"
           >
             <option v-for="pin in settingsStore.allowedPins[name]" :key="pin" :value="pin">
-              GPIO {{ pin }}
+              {{ pinLabel(pin) }}
             </option>
           </select>
         </template>
@@ -76,6 +76,12 @@ watch(() => names.map((name) => settingsStore.pins[name]), (now, before) => {
     sync();
   }
 });
+
+// Option text, with a note for pins with restrictions
+function pinLabel(pin) {
+  const note = settingsStore.pinNotes[pin];
+  return note ? `GPIO ${pin} (${t('settings.pins.notes.' + note)})` : `GPIO ${pin}`;
+}
 
 // Pins are null until they were received from the controller
 function isValid(name) {

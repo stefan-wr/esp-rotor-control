@@ -12,16 +12,28 @@ export const useSettingsStore = defineStore('settings', () => {
     const pwmFreqMax = 20000;
 
     // Allowed I/O pins for each function, keep in sync with firmware (Pins.cpp)
+    // ESP32-WROOM-32 (DevKit V4). Never used: 1, 3 (serial), 6 - 11 (flash),
+    // 12 (flash voltage strapping), 36, 39 (spurious interrupts with WiFi).
     const rotPins = [16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33];
-    const generalPins = [4, 13, 14, ...rotPins];
+    const generalPins = [4, 5, 13, 14, 15, ...rotPins].sort((a, b) => a - b);
     const allowedPins = {
         ccw: rotPins,
         cw: rotPins,
         speed: [25, 26],
         sda: generalPins,
         scl: generalPins,
-        led: generalPins,
-        button: generalPins
+        led: [2, ...generalPins],
+        button: [0, ...generalPins, 34, 35]
+    };
+
+    // Notes shown next to pins with restrictions (i18n keys in settings.pins.notes)
+    const pinNotes = {
+        0: 'boot',
+        2: 'strapping',
+        5: 'strapping',
+        15: 'strapping',
+        34: 'inputOnly',
+        35: 'inputOnly'
     };
 
     // Max allowed number of favorites
@@ -401,6 +413,7 @@ export const useSettingsStore = defineStore('settings', () => {
     // *************
     return {
         allowedPins,
+        pinNotes,
         pins,
         isValidPin,
         setPins,

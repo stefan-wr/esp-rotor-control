@@ -34,21 +34,36 @@ namespace Pins {
 
     // => Test wether a pin can be used for a function.
     // Keep in sync with lists in UI (settings store).
+    // ESP32-WROOM-32 (DevKit V4). Not allowed for any function:
+    // 1, 3 (serial monitor), 6 - 11 (flash), 12 (flash voltage strapping,
+    // a pull-up makes the ESP32 fail to boot), 36, 39 (spurious interrupts
+    // while WiFi is active) and non-existent pins.
     bool isAllowed(const uint8_t function, const uint8_t pin) {
         switch (pin) {
             // Only DAC pins can be used for speed
             case 25: case 26:
                 return true;
 
-            // Pulled low or toggling during boot -> active-low rotation outputs could start the rotor
-            case 4: case 13: case 14:
-                return function != SPEED && function != CCW && function != CW;
-
+            // Stable during boot
             case 16: case 17: case 18: case 19: case 21: case 22: case 23: case 27: case 32: case 33:
                 return function != SPEED;
 
-            // Not allowed: boot strapping (0, 2, 5, 12, 15), serial (1, 3),
-            // flash (6 - 11), input-only (34 - 39) or non-existent pins
+            // Pulled low or toggling during boot -> active-low rotation outputs could start the rotor
+            case 4: case 13: case 14:
+            // Strapping pins with internal pull-up, output PWM during boot
+            case 5: case 15:
+                return function != SPEED && function != CCW && function != CW;
+
+            // Strapping pin, must not be pulled high for serial flashing -> no I2C pull-ups, no button
+            case 2:
+                return function == LED;
+
+            // BOOT button on the DevKit
+            case 0:
+            // Input only, no internal pull-up -> button needs an external pull-up
+            case 34: case 35:
+                return function == BUTTON;
+
             default:
                 return false;
         }

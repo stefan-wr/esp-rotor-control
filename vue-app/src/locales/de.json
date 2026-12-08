@@ -223,7 +223,12 @@
       "duplicate": "Jeder Pin darf nur einmal verwendet werden.",
       "rebootRequired": "Die neuen Pins werden nach dem nächsten Neustart übernommen.",
       "confirm": "Diese I/O-Pins speichern?\n\nFalsche Pins können den Rotor unbeabsichtigt starten oder angeschlossene Hardware beschädigen. Passe die Verdrahtung an, bevor das Gerät wieder eingeschaltet wird.",
-      "confirmReset": "Standard-Pins wiederherstellen?\n\nDie Verdrahtung muss zu den Standard-Pins passen."
+      "confirmReset": "Standard-Pins wiederherstellen?\n\nDie Verdrahtung muss zu den Standard-Pins passen.",
+      "notes": {
+        "boot": "BOOT-Taster, beim Einschalten nicht drücken",
+        "strapping": "Strapping-Pin",
+        "inputOnly": "nur Eingang, externer Pull-up nötig"
+      }
     },
     "screen": {
       "title": "Bildschirm",
