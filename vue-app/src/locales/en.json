@@ -120,6 +120,14 @@
       "downloadDscr": "Download firmware file.",
       "error": "Searching for available firmware failed."
     },
+    "firmwareSource": {
+      "title": "Firmware Source",
+      "dscr": "URL of the JSON file that lists available firmware versions. It is used by the search under \"Firmware Version\". Leave empty and save to restore the default.",
+      "btnDscr": "Save URL.",
+      "resetDscr": "Restore default URL.",
+      "invalid": "The URL must start with http:// or https:// and be at most 200 characters long.",
+      "hint": "The server must allow cross-origin requests (CORS) from this page."
+    },
     "reboot": {
       "title": "Reboot",
       "dscr": "Reboots the RotorControl device. Network settings will be retained.",
@@ -132,6 +140,13 @@
       "hours": "0 hours | 1 hour | {count} hours",
       "minutes": "0 minutes | 1 minute | {count} minutes",
       "and": "and"
+    },
+    "hostname": {
+      "title": "Hostname",
+      "dscr": "Name of RotorControl in the network, used for DHCP/DNS and mDNS ({example}). Allowed are 1 to 63 characters: a-z, 0-9 and '-', not at the beginning or end. Takes effect after a reboot.",
+      "btnDscr": "Save hostname.",
+      "invalid": "Invalid hostname.",
+      "pending": "Saved. Reboot RotorControl to apply the new hostname."
     },
     "update": {
       "title": "Firmware Update",

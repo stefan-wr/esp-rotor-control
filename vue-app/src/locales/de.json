@@ -119,6 +119,13 @@
       "minutes": "0 Minuten | 1 Minute | {count} Minuten",
       "and": "und"
     },
+    "hostname": {
+      "title": "Hostname",
+      "dscr": "Name von RotorControl im Netzwerk, verwendet für DHCP/DNS und mDNS ({example}). Erlaubt sind 1 bis 63 Zeichen: a-z, 0-9 und '-', nicht am Anfang oder Ende. Wird nach einem Neustart wirksam.",
+      "btnDscr": "Hostname speichern.",
+      "invalid": "Ungültiger Hostname.",
+      "pending": "Gespeichert. Starte RotorControl neu, um den neuen Hostnamen zu übernehmen."
+    },
     "firmware": {
       "title": "Firmware Version",
       "dscr": "Suche nach vefügbaren Firmware Versionen.",
@@ -132,6 +139,14 @@
       "old": "Alt",
       "new": "Neu",
       "error": "Die Suche nach verfügbaren Firmwares ist fehlgeschagen."
+    },
+    "firmwareSource": {
+      "title": "Firmware-Quelle",
+      "dscr": "URL der JSON-Datei mit den verfügbaren Firmware-Versionen. Sie wird von der Suche unter \"Firmware-Version\" verwendet. Leer lassen und speichern stellt die Standard-URL wieder her.",
+      "btnDscr": "URL speichern.",
+      "resetDscr": "Standard-URL wiederherstellen.",
+      "invalid": "Die URL muss mit http:// oder https:// beginnen und darf höchstens 200 Zeichen lang sein.",
+      "hint": "Der Server muss Cross-Origin-Anfragen (CORS) von dieser Seite erlauben."
     },
     "update": {
       "title": "Firmware Update",

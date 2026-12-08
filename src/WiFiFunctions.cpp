@@ -11,6 +11,7 @@
 #include <BlinkingLED.h>
 #include <Timer.h>
 #include <RotorServer.h>
+#include <Settings.h>
 
 #include <AppAssets.h>
 
@@ -104,12 +105,12 @@ namespace WiFiFunctions {
 
   // => Init mDNS
   bool initMDNS() {
-    if(!MDNS.begin(local_url)) {
+    if(!MDNS.begin(Settings::hostname.c_str())) {
         Serial.println("[WiFi] Error: Could not start mDNS");
         return false;
     }
     Serial.print("[Server] Local URL: http://");
-    Serial.print(local_url);
+    Serial.print(Settings::hostname);
     Serial.println(".local");
     return true;
   }
@@ -224,8 +225,8 @@ namespace WiFiFunctions {
       return false;
     }
 
-    // Set hostname
-    WiFi.hostname("RotorControl-" + version);
+    // Set hostname for DHCP/DNS, must be set before connecting
+    WiFi.setHostname(Settings::hostname.c_str());
 
     // Try repeatedly to connect to WiFi for 6 seconds
     // Reset when button pressed for two seconds

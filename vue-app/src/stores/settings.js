@@ -63,8 +63,13 @@ export const useSettingsStore = defineStore('settings', () => {
         hasScreen: false,
         useScreen: false,
         md5: '--',
-        bootMinutes: '1786'
+        bootMinutes: '1786',
+        hostname: '',
+        firmwareUrl: ''
     });
+
+    // Default URL of the list of available firmware versions
+    const defaultFirmwareUrl = 'https://www.wraase.de/rotorcontrol/firmwares.json';
 
     // *************
     //    Getters
@@ -308,6 +313,7 @@ export const useSettingsStore = defineStore('settings', () => {
     // *************
     return {
         calibration,
+        defaultFirmwareUrl,
         dividerFactor,
         getDividerMsg,
         favorites,

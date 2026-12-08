@@ -119,7 +119,10 @@ export const useUmbrellaStore = defineStore('umbrella', () => {
         updateTimeOfLastMsg();
 
         // Split msg-type-identifier from JSON data
-        var [identifier, msg] = event.data.split('|');
+        // Split at the first '|' only, message content may contain '|'
+        const sepIdx = event.data.indexOf('|');
+        const identifier = sepIdx < 0 ? event.data : event.data.slice(0, sepIdx);
+        const msg = sepIdx < 0 ? '' : event.data.slice(sepIdx + 1);
 
         // Receive JSON message
         if (receivers.hasOwnProperty(identifier)) {
@@ -224,6 +227,10 @@ export const useUmbrellaStore = defineStore('umbrella', () => {
         sendMsg(identifiers.calibration, settingsStore.getDividerMsg(r1, r2));
     }
 
+    function sendConfig(config) {
+        sendMsg(identifiers.settings, JSON.stringify(config));
+    }
+
     function sendFavorites() {
         sendMsg(identifiers.favorites, settingsStore.getFavoritesMsg);
     }
@@ -252,6 +259,7 @@ export const useUmbrellaStore = defineStore('umbrella', () => {
         sendTarget,
         sendCalibration,
         sendDivider,
+        sendConfig,
         sendFavorites,
         resetFavorites,
         sendLock,

@@ -133,6 +133,7 @@ void setup() {
 
   // Init Settings message buffer
   Settings::initBuffer();
+  Settings::loadConfig();
 
   // Initialise screen
   if (has_screen) {

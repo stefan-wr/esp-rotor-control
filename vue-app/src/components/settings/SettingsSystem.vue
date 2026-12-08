@@ -3,7 +3,9 @@
     <h2 class="medium hide-m flex-self-start">{{ $t('settings.system') }}</h2>
     <Disconnect></Disconnect>
     <Reboot></Reboot>
+    <Hostname></Hostname>
     <FirmwareVersion></FirmwareVersion>
+    <FirmwareSource></FirmwareSource>
     <FirmwareUpdate></FirmwareUpdate>
   </div>
 </template>
@@ -11,6 +13,8 @@
 <script setup>
 import Disconnect from '@/components/settings/Disconnect.vue';
 import Reboot from '@/components/settings/Reboot.vue';
+import Hostname from '@/components/settings/Hostname.vue';
+import FirmwareSource from '@/components/settings/FirmwareSource.vue';
 import FirmwareVersion from '@/components/settings/FirmwareVersion.vue';
 import FirmwareUpdate from '@/components/settings/FirmwareUpdate.vue';
 </script>

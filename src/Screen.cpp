@@ -8,6 +8,7 @@
 #include <Screen.h>             
 #include <RotorController.h>    // Exposes Global: rotor_ctrl
 #include <WiFiFunctions.h>
+#include <Settings.h>
 #include <Timer.h>
 #include <Firmware.h>           // Exposes Global: firmware
 #include <RotorServer.h>        // Exposes Global: server
@@ -301,7 +302,7 @@ namespace Screen {
 
         moveCursor(0, 4);
         screen->print("http://");
-        screen->print(local_url);
+        screen->print(Settings::hostname);
         screen->println(".local");
     }
 
@@ -325,7 +326,7 @@ namespace Screen {
             screen->printf("IP: %s\n", WiFi.localIP().toString().c_str());
 
             moveCursor(0, gap);
-            screen->printf("URL: %s.local\n", local_url);
+            screen->printf("URL: %s.local\n", Settings::hostname.c_str());
 
             moveCursor(0, gap);
             screen->printf("Port: %d\n", rotor_server.config.port);

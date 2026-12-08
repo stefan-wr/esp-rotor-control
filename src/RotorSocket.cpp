@@ -220,7 +220,7 @@ namespace RotorSocket {
     // --------------------
     if (identifier == MSG_ID_SETTINGS) {
       // Deserialize JSON
-      StaticJsonDocument<48> doc;
+      StaticJsonDocument<384> doc;
       DeserializationError err = deserializeJson(doc, msg + sep_idx + 1);
 
       // Test wether deserialization succeeded
@@ -231,6 +231,19 @@ namespace RotorSocket {
       }
 
       // \/\/ Unpack message \/\/
+      // Hostname & firmware URL, distribute current values even if invalid
+      JsonVariant cfg_hostname = doc["hostname"];
+      JsonVariant cfg_fw_url = doc["firmwareUrl"];
+      if (!cfg_hostname.isNull() || !cfg_fw_url.isNull()) {
+        if (!cfg_hostname.isNull()) {
+          Settings::setHostname(cfg_hostname.as<String>());
+        }
+        if (!cfg_fw_url.isNull()) {
+          Settings::setFirmwareUrl(cfg_fw_url.as<String>());
+        }
+        Settings::sendConfig();
+      }
+
       // Screen
       JsonVariant val;
       val = doc["useScreen"];

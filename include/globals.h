@@ -20,7 +20,10 @@ const bool use_custom_ip = true;
 const int ip[4] = {192, 168, 4, 1};         // AP mode custom IP
 const String ip_url = "http://192.168.4.1"; // AP mode custom IP-URL
 const char ap_ssid_name[] = "RotorControl"; // AP mode SSID
-const char local_url[] = "rotor";           // mDNS URL
+
+// Defaults for settings that can be changed in the web UI
+const char default_hostname[] = "rotor";    // DHCP/DNS and mDNS hostname
+const char default_firmware_url[] = "https://www.wraase.de/rotorcontrol/firmwares.json";
 
 // STATION mode default server config
 const uint16_t sta_default_port = 80;
