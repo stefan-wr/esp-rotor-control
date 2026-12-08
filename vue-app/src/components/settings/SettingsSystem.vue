@@ -2,6 +2,7 @@
   <div class="flex-vst gap-one">
     <h2 class="medium hide-m flex-self-start">{{ $t('settings.system') }}</h2>
     <Disconnect></Disconnect>
+    <PinConfig></PinConfig>
     <Reboot></Reboot>
     <Hostname></Hostname>
     <FirmwareVersion></FirmwareVersion>
@@ -12,6 +13,7 @@
 
 <script setup>
 import Disconnect from '@/components/settings/Disconnect.vue';
+import PinConfig from '@/components/settings/PinConfig.vue';
 import Reboot from '@/components/settings/Reboot.vue';
 import Hostname from '@/components/settings/Hostname.vue';
 import FirmwareSource from '@/components/settings/FirmwareSource.vue';

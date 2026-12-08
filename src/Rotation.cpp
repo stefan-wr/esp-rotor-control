@@ -1,4 +1,7 @@
 #include <Arduino.h>
+#include <driver/ledc.h>
+#include <soc/gpio_sig_map.h>
+#include <esp32-hal-matrix.h>
 
 #include <globals.h>
 #include <Rotation.h>
@@ -16,6 +19,12 @@
 #define DEFAULT_DIVIDER_R1 100000.0f
 #define DEFAULT_DIVIDER_R2 35000.0f
 
+// PWM (LEDC) config for rotation pins
+#define PWM_MODE LEDC_LOW_SPEED_MODE
+#define PWM_TIMER LEDC_TIMER_0
+#define PWM_RESOLUTION LEDC_TIMER_10_BIT
+#define PWM_MAX_DUTY (1UL << 10)    // Full duty -> output is constant
+
 
 namespace Rotor {
 
@@ -23,12 +32,26 @@ namespace Rotor {
     // Define Rotation class members
     // *****************************
 
+    // PWM (LEDC) channels for rotation pins { CCW, CW }
+    const ledc_channel_t pwm_channels[2] = {LEDC_CHANNEL_0, LEDC_CHANNEL_1};
+    const uint8_t pwm_signals[2] = {LEDC_LS_SIG_OUT0_IDX, LEDC_LS_SIG_OUT1_IDX};
+
     // => Initialisation
     bool Rotation::init() {
+        // Load PWM settings from PREFS
+        rot_prefs.begin("rotPrefs", true);
+        use_pwm = rot_prefs.getBool("usePWM", false);
+        pwm_freq = rot_prefs.getUInt("pwmFreq", rot_pwm_freq);
+        rot_prefs.end();
+        if (pwm_freq < rot_pwm_freq_min || pwm_freq > rot_pwm_freq_max) {
+            pwm_freq = rot_pwm_freq;
+        }
+
         // Init rotation pins
-        pinMode(rot_pins[0], OUTPUT);
-        pinMode(rot_pins[1], OUTPUT);
-        stopRotor();
+        bool pins_ok = initPins();
+        if (!pins_ok) {
+            Serial.println("[Rotor] Failed to initialise rotation pins!");
+        }
 
         // Init speed pin
         dacWrite(speed_pin, 0);
@@ -46,7 +69,73 @@ namespace Rotor {
         // Load calibration factors
         loadCalibration();
 
-        return !ads_failed;
+        return !ads_failed && pins_ok;
+    }
+
+    // => Configure PWM timer with given frequency
+    bool Rotation::configPWMTimer(const uint32_t freq) {
+        ledc_timer_config_t timer = {};
+        timer.speed_mode = PWM_MODE;
+        timer.duty_resolution = PWM_RESOLUTION;
+        timer.timer_num = PWM_TIMER;
+        timer.freq_hz = freq;
+        // With 10 bits, the APB clock (80 MHz) can't go below 77 Hz
+        // and REF_TICK (1 MHz) can't go above 976 Hz.
+        timer.clk_cfg = freq < 100 ? LEDC_USE_REF_TICK : LEDC_USE_APB_CLK;
+        return ledc_timer_config(&timer) == ESP_OK;
+    }
+
+    // => Attach rotation pins to PWM peripheral, rotor is stopped afterwards
+    // The pins are active-low. The PWM output is inverted, so that a duty of 0
+    // always results in a constant HIGH level (stopped).
+    bool Rotation::initPins() {
+        // Make sure pins are HIGH (stopped) until PWM takes over
+        for (uint8_t dir = 0; dir < 2; ++dir) {
+            pinMode(rot_pins[dir], OUTPUT);
+            digitalWrite(rot_pins[dir], HIGH);
+        }
+
+        if (!configPWMTimer(pwm_freq)) { return false; }
+
+        for (uint8_t dir = 0; dir < 2; ++dir) {
+            ledc_channel_config_t channel = {};
+            channel.gpio_num = rot_pins[dir];
+            channel.speed_mode = PWM_MODE;
+            channel.channel = pwm_channels[dir];
+            channel.intr_type = LEDC_INTR_DISABLE;
+            channel.timer_sel = PWM_TIMER;
+            channel.duty = 0;
+            channel.hpoint = 0;
+            channel.flags.output_invert = 1;
+            if (ledc_channel_config(&channel) != ESP_OK) { return false; }
+        }
+        stopRotor();
+        return true;
+    }
+
+    // => Write current state to rotation pins, pins_mutex must be locked
+    void Rotation::applyPins() {
+        // Map 0% - 100% speed to min. duty - 100% duty
+        uint32_t percent = rot_pwm_min_duty + (100 - rot_pwm_min_duty) * pwm_speed / 100;
+        uint32_t active_duty = PWM_MAX_DUTY * percent / 100;
+
+        for (int8_t dir = 0; dir < 2; ++dir) {
+            bool is_active = dir == active_dir;
+            bool is_pwm = is_active && use_pwm;
+
+            ledc_set_duty(PWM_MODE, pwm_channels[dir], is_pwm ? active_duty : 0);
+            ledc_update_duty(PWM_MODE, pwm_channels[dir]);
+
+            // A new duty is only applied at the end of a PWM period, which is too slow for
+            // stopping at low frequencies. So only connect the PWM signal to a pin while it's
+            // needed. Otherwise the pin is a regular output and reacts immediately.
+            if (is_pwm) {
+                pinMatrixOutAttach(rot_pins[dir], pwm_signals[dir], true, false);
+            } else {
+                digitalWrite(rot_pins[dir], is_active ? LOW : HIGH);
+                pinMatrixOutDetach(rot_pins[dir], false, false);
+            }
+        }
     }
 
     // Calibration
@@ -145,14 +234,56 @@ namespace Rotor {
     }
 
     // => Start rotation in given direction
-    void Rotation::startRotation(const uint8_t dir) const {
-        digitalWrite(rot_pins[dir], LOW);
+    void Rotation::startRotation(const uint8_t dir) {
+        std::lock_guard<std::mutex> lock(pins_mutex);
+        active_dir = dir;
+        applyPins();
     }
 
     // => Stop rotor
-    void Rotation::stopRotor() const {
-        digitalWrite(rot_pins[0], HIGH);
-        digitalWrite(rot_pins[1], HIGH);
+    void Rotation::stopRotor() {
+        std::lock_guard<std::mutex> lock(pins_mutex);
+        active_dir = -1;
+        applyPins();
+    }
+
+    // => Enable / disable speed control via PWM on rotation pins and save setting
+    void Rotation::setUsePWM(const bool enable) {
+        {
+            std::lock_guard<std::mutex> lock(pins_mutex);
+            if (enable == use_pwm) { return; }
+            use_pwm = enable;
+            applyPins();
+        }
+        rot_prefs.begin("rotPrefs", false);
+        rot_prefs.putBool("usePWM", enable);
+        rot_prefs.end();
+    }
+
+    // => Set PWM frequency in Hz and save setting
+    bool Rotation::setPWMFreq(const uint32_t freq) {
+        if (freq < rot_pwm_freq_min || freq > rot_pwm_freq_max) { return false; }
+        {
+            std::lock_guard<std::mutex> lock(pins_mutex);
+            if (freq == pwm_freq) { return true; }
+            if (!configPWMTimer(freq)) {
+                // Go back to previous frequency
+                configPWMTimer(pwm_freq);
+                return false;
+            }
+            pwm_freq = freq;
+        }
+        rot_prefs.begin("rotPrefs", false);
+        rot_prefs.putUInt("pwmFreq", freq);
+        rot_prefs.end();
+        return true;
+    }
+
+    // => Set speed (0% to 100%) via PWM on rotation pins
+    void Rotation::setSpeedPWM(const uint8_t speed) {
+        std::lock_guard<std::mutex> lock(pins_mutex);
+        pwm_speed = speed > 100 ? 100 : speed;
+        applyPins();
     }
 
     // => Set DAC voltage on speed pin

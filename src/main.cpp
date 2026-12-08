@@ -9,6 +9,7 @@
 #include <math.h>
 
 #include <globals.h>
+#include <Pins.h>
 #include <SimpleFS.h>
 #include <WiFiFunctions.h>
 #include <RotorController.h>  // Exposes Global: rotor_ctrl
@@ -32,7 +33,7 @@ const String version = "0.10.2";
 String esp_id = "";
 
 // Create instances
-BlinkingLED wifi_led(wifi_led_pin, LOW, 250);
+BlinkingLED wifi_led(LOW, 250);
 
 // Create DNS Server
 DNSServer dns_server;
@@ -90,6 +91,10 @@ void fatalError(String err, bool restart = true) {
 void setup() {
   // Open serial port
   Serial.begin(SERIAL_SPEED);
+
+  // Load I/O pins, must be done before any pin is used
+  Pins::init();
+  wifi_led.init(wifi_led_pin);
 
   // Software version
   Serial.print("\n\r##########  RotorControl v");

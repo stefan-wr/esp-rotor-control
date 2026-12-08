@@ -198,10 +198,37 @@
       "title": "Smooth Acceleration",
       "dscr": "When activated, the rotor starts rotating slowly and accelerates smoothly to the set speed."
     },
+    "pwm": {
+      "title": "PWM Speed Control",
+      "dscr": "Controls the rotor speed by pulse width modulation (PWM) of the rotation outputs. When activated, the analog speed output is turned off. Applies to all users.",
+      "freqLabel": "PWM frequency in Hz ({min} – {max})",
+      "freqDscr": "The right frequency depends on the power stage driving the motor. Please check its data sheet.",
+      "freqBtnDscr": "Confirm and apply PWM frequency.",
+      "groupSSR": "AC motor with solid state relay",
+      "groupInverter": "AC motor with inverter / chopper (IGBT, MOSFET)",
+      "groupDC": "DC motor"
+    },
     "lock": {
       "dscr": "Reset the lock status and release the rotor for all users.",
       "btnDscr": "Resets the rotor lock.",
       "alert": "The rotor lock has been reset."
+    },
+    "pins": {
+      "title": "I/O Pins",
+      "dscr": "Assign the GPIO pins of the ESP32. Changes are applied after a reboot.",
+      "ccw": "Rotate counterclockwise (CCW)",
+      "cw": "Rotate clockwise (CW)",
+      "speed": "Speed (DAC)",
+      "sda": "I²C data (SDA)",
+      "scl": "I²C clock (SCL)",
+      "led": "Status LED",
+      "button": "Push button",
+      "btnDscr": "Save I/O pins.",
+      "resetDscr": "Restores default I/O pins.",
+      "duplicate": "Each pin can only be used once.",
+      "rebootRequired": "The new pins are applied after the next reboot.",
+      "confirm": "Save these I/O pins?\n\nWrong pins may start the rotor unintentionally or damage connected hardware. Adjust the wiring before turning the device back on.",
+      "confirmReset": "Restore default I/O pins?\n\nThe wiring has to match the default pins."
     },
     "screen": {
       "title": "Display",

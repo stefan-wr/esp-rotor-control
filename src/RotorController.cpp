@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include <math.h>
+#include <Preferences.h>
 
 #include <globals.h>
 #include <Rotation.h>
@@ -18,6 +19,11 @@ namespace Rotor {
     // => Initialisation, called from setup()
     bool RotorController::init() {
         bool rotorInitSuccess = rotor.init();
+
+        // Restore max speed from PREFS
+        loadMaxSpeed();
+        setCurrentSpeed(max_speed);
+
         rotor.update();
 
         // Init variables for calculating angular speed
@@ -58,7 +64,7 @@ namespace Rotor {
             is_rotating = false;
             is_auto_rotating = false;
 
-            // If active, disable speed ramp and reset speed DAC
+            // If active, disable speed ramp and reset speed
             if (smooth_speed_active) {
                 smooth_speed_active = false;
                 setCurrentSpeed(max_speed);
@@ -77,12 +83,13 @@ namespace Rotor {
 
     // => Set max rotor speed, distribute new state to clients
     void RotorController::setMaxSpeed(const uint8_t spd) {
+        bool has_changed = spd != max_speed;
         max_speed = spd;
         messenger.sendSpeed();
 
-        // Only set DAC if smooth speed is currently not active
+        // Only set speed if smooth speed is currently not active
         if (!smooth_speed_active) {
-            rotor.setSpeedDAC(max_speed);
+            setCurrentSpeed(max_speed);
         }
 
         if (verbose) { 
@@ -90,12 +97,65 @@ namespace Rotor {
             Serial.print(max_speed);
             Serial.println(" %)."); 
         }
+
+        if (has_changed) {
+            saveMaxSpeed();
+        }
+    }
+
+    // => Save max speed to PREFS
+    void RotorController::saveMaxSpeed() const {
+        Preferences prefs;
+        prefs.begin("ctrlPrefs", false);
+        prefs.putUChar("maxSpeed", max_speed);
+        prefs.end();
+    }
+
+    // => Load max speed from PREFS
+    void RotorController::loadMaxSpeed() {
+        Preferences prefs;
+        prefs.begin("ctrlPrefs", true);
+        max_speed = prefs.getUChar("maxSpeed", 0);
+        prefs.end();
+        if (max_speed > 100) { max_speed = 100; }
     }
 
     // => Set current rotor speed, do not distribute
     void RotorController::setCurrentSpeed(const uint8_t spd) {
         current_speed = spd;
-        rotor.setSpeedDAC(current_speed);
+        if (rotor.getUsePWM()) {
+            rotor.setSpeedPWM(current_speed);
+        } else {
+            rotor.setSpeedDAC(current_speed);
+        }
+    }
+
+    // => Enable / disable speed control via PWM on rotation pins
+    void RotorController::setUsePWM(const bool enable) {
+        rotor.setUsePWM(enable);
+
+        // Turn off DAC, speed is now controlled on the rotation pins only
+        if (enable) {
+            rotor.setSpeedDAC(0);
+        }
+
+        // Apply speed to the newly selected output
+        setCurrentSpeed(smooth_speed_active ? current_speed : max_speed);
+
+        if (verbose) {
+            Serial.print("[Rotor] Speed control via ");
+            Serial.println(enable ? "PWM." : "DAC.");
+        }
+    }
+
+    // => Set PWM frequency in Hz
+    void RotorController::setPWMFreq(const uint32_t freq) {
+        bool success = rotor.setPWMFreq(freq);
+        if (verbose) {
+            Serial.print(success ? "[Rotor] Set PWM frequency: " : "[Rotor] PWM frequency rejected: ");
+            Serial.print(freq);
+            Serial.println(" Hz.");
+        }
     }
 
     // => Set calibration, distribute new state to clients
@@ -216,6 +276,10 @@ namespace Rotor {
         auto_rot.timer.reset();
         auto_rot.timer.start();
         auto_rot.timeout_counter = 0;
+        if (use_smooth_speed) {
+            // Already start with ramp speed, don't wait for first ramp update
+            setCurrentSpeed(getSmoothSpeed());
+        }
         is_auto_rotating = true;
         startRotation(target_dir);
     }
@@ -255,7 +319,7 @@ namespace Rotor {
         }
     }
 
-    // => Set smooth speed to DAC.
+    // => Set smooth speed.
     // To be called continously from main loop if speed ramp is active
     // ***************************************************************
     void RotorController::watchSmoothSpeedRamp() {

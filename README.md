@@ -53,7 +53,7 @@ To build your own RotorControl device, you need the following components:
 The links are only suggestions; various suppliers offer these parts.
 
 ### Pin Configuration
-The project uses the following pin configuration. Some of these pins can be changed in `include/globals.h`.
+The project uses the following pin configuration. The pins can be changed in the UI under **Settings > System > I/O Pins** (applied after a reboot). The defaults are defined in `include/globals.h`.
 | Hardware Pin | ESP Pin | Description / Function |
 | ------------ | ------- | ----------- |
 | LED $+$ | ESP Pin 19 | Status LED |
