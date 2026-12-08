@@ -220,6 +220,10 @@ export const useUmbrellaStore = defineStore('umbrella', () => {
         sendMsg(identifiers.calibration, settingsStore.getCalibrationMsg(a1, u1, a2, u2));
     }
 
+    function sendDivider(r1, r2) {
+        sendMsg(identifiers.calibration, settingsStore.getDividerMsg(r1, r2));
+    }
+
     function sendFavorites() {
         sendMsg(identifiers.favorites, settingsStore.getFavoritesMsg);
     }
@@ -247,6 +251,7 @@ export const useUmbrellaStore = defineStore('umbrella', () => {
         sendSpeed,
         sendTarget,
         sendCalibration,
+        sendDivider,
         sendFavorites,
         resetFavorites,
         sendLock,

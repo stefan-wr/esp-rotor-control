@@ -418,7 +418,8 @@ namespace Screen {
         // Volts
         ly += 1 + gap;
         screen->setCursor(0, ly);
-        screen->printf("%4.2f V", rotor_ctrl.rotor.last_adc_volts * rotor_ctrl.rotor.calibration.volt_div_factor);
+        float rotor_volts = rotor_ctrl.rotor.getRotorVolts();
+        screen->printf(rotor_volts < 9.995f ? "%4.2f V" : "%4.1f V", rotor_volts);
 
         // ---
         ly += CHAR_H + gap;

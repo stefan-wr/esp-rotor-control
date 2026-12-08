@@ -94,6 +94,9 @@ namespace Rotor {
         // => Set angle-offset, distribute new state to clients
         void setAngleOffset(const int offset);
 
+        // => Set voltage divider resistor values in Ohm
+        void setDivider(const float r1, const float r2);
+
         // => Auto-rotate to to given angle.
         // If use_overlap is true -> choose shortest path to angle, include overlap region.
         // If use_smooth_speed is true -> ramp up/down speed when starting/stopping auto-rotating

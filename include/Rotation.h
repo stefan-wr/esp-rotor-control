@@ -40,9 +40,24 @@ namespace Rotor {
         struct {
             float u1, u2, a1, a2;
             float d_grad, u_0;
-            const float volt_div_factor = 1.5f;
             float offset;
         } calibration;
+
+        // Voltage divider in front of the ADC input:
+        // Rotor --- R1 --- ADC input --- R2 --- GND
+        // Values in Ohm. With r1 = 0 the ADC voltage equals the rotor voltage.
+        struct {
+            float r1, r2;
+        } divider;
+
+        // => Factor from ADC input voltage to rotor voltage, (R1 + R2) / R2
+        float getDividerFactor() const;
+
+        // => Rotor voltage before the divider, from the last ADC reading
+        float getRotorVolts() const { return last_adc_volts * getDividerFactor(); }
+
+        // => Set voltage divider resistor values and save
+        bool setDivider(const float r1, const float r2);
 
         // Default construcutor
         Rotation() {};

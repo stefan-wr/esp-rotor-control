@@ -200,7 +200,17 @@
   "calibration": {
     "voltage": {
       "title": "Positions-Spannung",
-      "dscr": "Die aktuell gemessene Positions-Spannung des Rotors. Mithilfe der Kalibrierung wird aus dieser Spannung die Rotor-Position berechnet."
+      "dscr": "Die aktuell gemessene Positions-Spannung des Rotors, am Rotor-Anschluss (vor dem Spannungsteiler) und am ADC-Eingang (nach dem Spannungsteiler). Mithilfe der Kalibrierung wird aus der ADC-Eingangsspannung die Rotor-Position berechnet.",
+      "rotor": "Rotor-Spannung",
+      "rotorDscr": "Spannung am Rotor-Anschluss, vor dem Spannungsteiler. Berechnet aus der ADC-Eingangsspannung und dem unten eingestellten Spannungsteiler.",
+      "adc": "ADC-Eingang",
+      "adcDscr": "Direkt am Eingang des A/D-Wandlers gemessene Spannung, nach dem Spannungsteiler."
+    },
+    "divider": {
+      "title": "Spannungsteiler",
+      "dscr": "Widerstandswerte des Spannungsteilers zwischen dem Positions-Ausgang des Rotors und dem ADC-Eingang. Sie werden nur zur Anzeige der Rotor-Spannung verwendet und beeinflussen die Kalibrierung nicht.",
+      "factor": "Teilerfaktor (R1 + R2) / R2",
+      "btnDscr": "Widerstandswerte übernehmen. Leere Felder behalten ihren aktuellen Wert."
     },
     "current": {
       "title": "Aktuelle Kalibrierung",

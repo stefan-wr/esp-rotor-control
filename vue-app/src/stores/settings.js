@@ -20,7 +20,17 @@ export const useSettingsStore = defineStore('settings', () => {
         u2: 0.0,
         a1: 0.0,
         a2: 0.0,
-        offset: 0.0
+        offset: 0.0,
+        r1: 100000,  // Voltage divider, Rotor -- R1 -- ADC input
+        r2: 35000    // Voltage divider, ADC input -- R2 -- GND
+    });
+
+    // Factor from ADC input voltage to rotor voltage, (R1 + R2) / R2
+    const dividerFactor = computed(() => {
+        if (!(calibration.r2 > 0)) {
+            return 1.0;
+        }
+        return (calibration.r1 + calibration.r2) / calibration.r2;
     });
 
     // Favorites [{id, name, angle},...]
@@ -83,6 +93,11 @@ export const useSettingsStore = defineStore('settings', () => {
             u2: u2_value
         };
         return JSON.stringify(cal);
+    }
+
+    // Get voltage divider JSON message
+    function getDividerMsg(r1_value, r2_value) {
+        return JSON.stringify({ r1: r1_value, r2: r2_value });
     }
 
     // Get favorites JSON message, use unreffed copy sorted by ID
@@ -293,6 +308,8 @@ export const useSettingsStore = defineStore('settings', () => {
     // *************
     return {
         calibration,
+        dividerFactor,
+        getDividerMsg,
         favorites,
         settings,
         lock,

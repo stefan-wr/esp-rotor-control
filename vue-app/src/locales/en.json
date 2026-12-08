@@ -200,7 +200,17 @@
   "calibration": {
     "voltage": {
       "title": "Positional Voltage",
-      "dscr": "The currently measured position voltage of the rotor. The rotor position is calculated from this voltage with the use of the calibration parameters."
+      "dscr": "The currently measured position voltage of the rotor, at the rotor connector (before the voltage divider) and at the ADC input (after the voltage divider). The rotor position is calculated from the ADC input voltage with the use of the calibration parameters.",
+      "rotor": "Rotor voltage",
+      "rotorDscr": "Voltage at the rotor connector, before the voltage divider. Calculated from the ADC input voltage and the voltage divider below.",
+      "adc": "ADC input",
+      "adcDscr": "Voltage measured directly at the input of the A/D converter, after the voltage divider."
+    },
+    "divider": {
+      "title": "Voltage Divider",
+      "dscr": "Resistor values of the voltage divider between the rotor's position output and the ADC input. They are only used to display the rotor voltage. Changing them does not affect the calibration.",
+      "factor": "Divider factor (R1 + R2) / R2",
+      "btnDscr": "Apply resistor values. Empty fields keep their current value."
     },
     "current": {
       "title": "Current Calibration",

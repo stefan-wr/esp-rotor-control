@@ -8,6 +8,14 @@
 #define ADC_ADDRESS 0x48
 #define ADC_CHANNEL 0
 
+// Calibration storage version, 2 = calibration voltages are ADC input voltages
+#define CAL_PREFS_VERSION 2
+// Fixed factor used by calibration storage version 1
+#define LEGACY_VOLT_FACTOR 1.5f
+// Default voltage divider: Rotor -- 100k -- ADC -- 35k -- GND
+#define DEFAULT_DIVIDER_R1 100000.0f
+#define DEFAULT_DIVIDER_R2 35000.0f
+
 
 namespace Rotor {
 
@@ -53,20 +61,38 @@ namespace Rotor {
         cal_prefs.putFloat("a1", calibration.a1);
         cal_prefs.putFloat("a2", calibration.a2);
         cal_prefs.putFloat("offset", calibration.offset);
+        cal_prefs.putFloat("r1", divider.r1);
+        cal_prefs.putFloat("r2", divider.r2);
+        cal_prefs.putUChar("calVer", CAL_PREFS_VERSION);
         cal_prefs.end();
     }
 
     // => Load calibration factors from PREFS and apply, create storage if it doesn't already exist.
     void Rotation::loadCalibration() {
         bool prefs_exists = cal_prefs.begin("calPrefs", true);
-        calibration.u1 = cal_prefs.getFloat("u1", 0.317f);
-        calibration.u2 = cal_prefs.getFloat("u2", 4.095f);
+        // Calibration voltages are ADC input voltages
+        calibration.u1 = cal_prefs.getFloat("u1", 0.2113f);
+        calibration.u2 = cal_prefs.getFloat("u2", 2.73f);
         calibration.a1 = cal_prefs.getFloat("a1", 30.0f);
         calibration.a2 = cal_prefs.getFloat("a2", 445.0f);
         calibration.offset = cal_prefs.getFloat("offset", 0.0f);
+        divider.r1 = cal_prefs.getFloat("r1", DEFAULT_DIVIDER_R1);
+        divider.r2 = cal_prefs.getFloat("r2", DEFAULT_DIVIDER_R2);
+        uint8_t cal_version = cal_prefs.getUChar("calVer", 1);
         cal_prefs.end();
+
+        // Version 1 stored calibration voltages multiplied by a fixed
+        // factor of 1.5. Convert them once to ADC input voltages.
+        bool migrated = false;
+        if (prefs_exists && cal_version < 2) {
+            calibration.u1 /= LEGACY_VOLT_FACTOR;
+            calibration.u2 /= LEGACY_VOLT_FACTOR;
+            migrated = true;
+            Serial.println("[Rotor] Migrated calibration to ADC input voltages.");
+        }
+
         applyCalibration();
-        if (!prefs_exists) {
+        if (!prefs_exists || migrated) {
             saveCalibration();
         }
     }
@@ -86,6 +112,26 @@ namespace Rotor {
         calibration.a2 = a2;
         applyCalibration();
         saveCalibration();
+    }
+
+
+    // => Factor from ADC input voltage to rotor voltage
+    float Rotation::getDividerFactor() const {
+        if (divider.r2 <= 0.0f) {
+            return 1.0f;
+        }
+        return (divider.r1 + divider.r2) / divider.r2;
+    }
+
+    // => Set voltage divider resistor values and save
+    bool Rotation::setDivider(const float r1, const float r2) {
+        if (r1 < 0.0f || r2 <= 0.0f) {
+            return false;
+        }
+        divider.r1 = r1;
+        divider.r2 = r2;
+        saveCalibration();
+        return true;
     }
 
 
@@ -145,7 +191,7 @@ namespace Rotor {
             last_adc_volts = adc.computeVolts(last_adc_value);
 
             // Calculate angle using calibration
-            last_angle = calibration.d_grad * last_adc_volts * calibration.volt_div_factor
+            last_angle = calibration.d_grad * last_adc_volts
                        + calibration.u_0 + calibration.offset;
         }
     }

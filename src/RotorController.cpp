@@ -123,6 +123,18 @@ namespace Rotor {
         }
     }
 
+    // => Set voltage divider resistor values in Ohm
+    void RotorController::setDivider(const float r1, const float r2) {
+        if (!rotor.setDivider(r1, r2)) {
+            Serial.println("[Rotor] Error: Invalid voltage divider values.");
+        } else if (verbose) {
+            Serial.print("[Rotor] Set voltage divider: R1 = ");
+            Serial.print(r1, 0); Serial.print(" Ohm | R2 = ");
+            Serial.print(r2, 0); Serial.println(" Ohm.");
+        }
+        messenger.sendCalibration();
+    }
+
     // => Auto-rotate to to given angle.
     // If use_overlap is true -> choose shortest path to angle, include overlap region.
     // If use_smooth_speed is true -> ramp up/down speed when starting/stopping auto-rotating

@@ -207,6 +207,13 @@ namespace RotorSocket {
       if (!offset.isNull()) {
         rotor_ctrl.setAngleOffset(offset.as<float>());
       }
+
+      // Voltage divider
+      JsonVariant div_r1 = doc["r1"];
+      JsonVariant div_r2 = doc["r2"];
+      if (!div_r1.isNull() && !div_r2.isNull()) {
+        rotor_ctrl.setDivider(div_r1.as<float>(), div_r2.as<float>());
+      }
     }
 
     // ----- SETTINGS -----
