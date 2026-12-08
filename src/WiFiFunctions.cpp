@@ -219,14 +219,16 @@ namespace WiFiFunctions {
       return false;
     }
 
+    // Set hostname for DHCP/DNS. Must be set before WiFi.mode(), the
+    // Arduino core applies it to the network interface when STA starts.
+    WiFi.setHostname(Settings::hostname.c_str());
+
     // Set WiFi mode
     if (!WiFi.mode(WIFI_STA)) {
       Serial.println("[WiFi] Error: Could not set WiFi to STATION mode.");
       return false;
     }
 
-    // Set hostname for DHCP/DNS, must be set before connecting
-    WiFi.setHostname(Settings::hostname.c_str());
 
     // Try repeatedly to connect to WiFi for 6 seconds
     // Reset when button pressed for two seconds

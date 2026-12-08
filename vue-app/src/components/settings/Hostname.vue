@@ -18,7 +18,7 @@
           class="input-std-resp"
           :class="{ 'red-outline': !isValid }"
           type="text"
-          maxlength="63"
+          maxlength="31"
           autocomplete="off"
           autocapitalize="off"
           spellcheck="false"
@@ -56,7 +56,7 @@ const newHostname = ref('');
 const savedHostname = ref(null);
 const form = ref(null);
 
-const hostnameRegex = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
+const hostnameRegex = /^[a-z0-9]([a-z0-9-]{0,29}[a-z0-9])?$/;
 
 const isValid = computed(() => {
   return newHostname.value === '' || hostnameRegex.test(newHostname.value.toLowerCase());

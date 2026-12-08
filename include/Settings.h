@@ -18,7 +18,8 @@ namespace Settings {
     // => Load device configuration from PREFS, call early in setup()
     void loadConfig();
 
-    // => Check hostname for RFC 1123 label rules (1-63 chars, a-z, 0-9, '-')
+    // => Check hostname for RFC 1123 label rules (1-31 chars, a-z, 0-9, '-').
+    // The Arduino core stores the hostname in a 32 byte buffer.
     bool isValidHostname(const String &name);
 
     // => Set and save hostname, takes effect after reboot

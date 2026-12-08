@@ -9,6 +9,7 @@
 
 #define SETTINGS_BUFFER_SIZE 512
 #define MAX_FIRMWARE_URL_LENGTH 200
+#define MAX_HOSTNAME_LENGTH 31        // Arduino core hostname buffer is 32 bytes
 
 namespace Settings {
     String settings_buffer;
@@ -43,7 +44,7 @@ namespace Settings {
     // => Check hostname for RFC 1123 label rules
     bool isValidHostname(const String &name) {
         const size_t len = name.length();
-        if (len == 0 || len > 63) {
+        if (len == 0 || len > MAX_HOSTNAME_LENGTH) {
             return false;
         }
         if (name[0] == '-' || name[len - 1] == '-') {

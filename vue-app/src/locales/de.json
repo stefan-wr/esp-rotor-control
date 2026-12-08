@@ -121,7 +121,7 @@
     },
     "hostname": {
       "title": "Hostname",
-      "dscr": "Name von RotorControl im Netzwerk, verwendet für DHCP/DNS und mDNS ({example}). Erlaubt sind 1 bis 63 Zeichen: a-z, 0-9 und '-', nicht am Anfang oder Ende. Wird nach einem Neustart wirksam.",
+      "dscr": "Name von RotorControl im Netzwerk, verwendet für DHCP/DNS und mDNS ({example}). Erlaubt sind 1 bis 31 Zeichen: a-z, 0-9 und '-', nicht am Anfang oder Ende. Wird nach einem Neustart wirksam.",
       "btnDscr": "Hostname speichern.",
       "invalid": "Ungültiger Hostname.",
       "pending": "Gespeichert. Starte RotorControl neu, um den neuen Hostnamen zu übernehmen."
