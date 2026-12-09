@@ -4,7 +4,8 @@
         <KeyboardShortcuts></KeyboardShortcuts>
         <UseOverlap></UseOverlap>
         <UseSmoothSpeed></UseSmoothSpeed>
-        <UseScreen v-if="settingsStore.settings.hasScreen"></UseScreen>
+        <UsePWM v-if="authStore.isAdmin"></UsePWM>
+        <UseScreen v-if="authStore.isAdmin && settingsStore.settings.hasScreen"></UseScreen>
         <ResetLock></ResetLock>
     </div>
 </template>
@@ -13,9 +14,12 @@
 import KeyboardShortcuts from '@/components/settings/KeyboardShortcuts.vue';
 import UseOverlap from '@/components/settings/UseOverlap.vue';
 import UseSmoothSpeed from '@/components/settings/UseSmoothSpeed.vue';
+import UsePWM from '@/components/settings/UsePWM.vue';
 import UseScreen from '@/components/settings/UseScreen.vue';
 import ResetLock from '@/components/settings/ResetLock.vue';
 
 import { useSettingsStore } from '@/stores/settings';
+import { useAuthStore } from '@/stores/auth';
 const settingsStore = useSettingsStore();
+const authStore = useAuthStore();
 </script>

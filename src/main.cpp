@@ -9,6 +9,7 @@
 #include <math.h>
 
 #include <globals.h>
+#include <Pins.h>
 #include <SimpleFS.h>
 #include <WiFiFunctions.h>
 #include <RotorController.h>  // Exposes Global: rotor_ctrl
@@ -21,18 +22,19 @@
 #include <Stats.h>
 #include <RotorSocket.h>      // Exposes Global: websocket 
 #include <RotorServer.h>      // Exposes Global: rotor_server 
+#include <Mqtt.h>
 
 #define HAS_SCREEN true
 //#define COUNT_LOOP_CYCLE_TIME
 
 // Software version
-const String version = "0.10.2";
+const String version = "0.11.0";
 
 // ESP ID
 String esp_id = "";
 
 // Create instances
-BlinkingLED wifi_led(wifi_led_pin, LOW, 250);
+BlinkingLED wifi_led(LOW, 250);
 
 // Create DNS Server
 DNSServer dns_server;
@@ -91,6 +93,10 @@ void setup() {
   // Open serial port
   Serial.begin(SERIAL_SPEED);
 
+  // Load I/O pins, must be done before any pin is used
+  Pins::init();
+  wifi_led.init(wifi_led_pin);
+
   // Software version
   Serial.print("\n\r##########  RotorControl v");
   Serial.print(version);
@@ -133,6 +139,8 @@ void setup() {
 
   // Init Settings message buffer
   Settings::initBuffer();
+  Settings::loadConfig();
+  Mqtt::loadConfig();
 
   // Initialise screen
   if (has_screen) {
@@ -186,6 +194,9 @@ void setup() {
     Serial.print(":");
     Serial.println(rotor_server.config.port);
     Serial.println();
+
+    // Start MQTT client, connects in the background
+    Mqtt::begin();
   }
 }
 
@@ -307,6 +318,11 @@ void loop() {
         timers.rotorMessage.start();
       }      
     }
+  }
+
+  // MQTT: publish state, apply config changes
+  if (in_station_mode && !firmware.is_updating) {
+    Mqtt::loop();
   }
 
   // Watch active auto rotation

@@ -59,6 +59,7 @@
 <!-- ********************* -->
 
 <script setup>
+import { deviceUrl } from '@/basePath';
 import TransitionSlideIn from '@/components/TransitionSlideIn.vue';
 import ShakeOnToggle from '@/components/ShakeOnToggle.vue';
 
@@ -118,7 +119,7 @@ async function requestUpdateApproval() {
   };
 
   try {
-    var response = await axios.post('/request-update', formData, config);
+    var response = await axios.post(deviceUrl('request-update'), formData, config);
   } catch (err) {
     throw new Error('preUpdateError1');
   }
@@ -167,7 +168,7 @@ async function uploadFirmware() {
   // --------------------
   try {
     updateResponse.value = '';
-    const response = await axios.post('/update', formData, config);
+    const response = await axios.post(deviceUrl('update'), formData, config);
     uploadFinished.value = true;
 
     if (response.data === 'success') {

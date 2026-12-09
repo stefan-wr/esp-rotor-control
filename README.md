@@ -33,6 +33,10 @@
   + [Connect to WiFi Network](#connect-to-wifi-network)
   + [Open UI](#open-ui)
 * [Calibration](#calibration)
+  + [Voltage Divider](#voltage-divider)
+* [Users & Roles](#users--roles)
+* [Reverse Proxy](#reverse-proxy)
+* [MQTT](#mqtt)
 * [Security](#security)
 
 
@@ -51,7 +55,7 @@ To build your own RotorControl device, you need the following components:
 The links are only suggestions; various suppliers offer these parts.
 
 ### Pin Configuration
-The project uses the following pin configuration. Some of these pins can be changed in `include/globals.h`.
+The project uses the following pin configuration. The pins can be changed in the UI under **Settings > System > I/O Pins** (applied after a reboot). The defaults are defined in `include/globals.h`.
 | Hardware Pin | ESP Pin | Description / Function |
 | ------------ | ------- | ----------- |
 | LED $+$ | ESP Pin 19 | Status LED |
@@ -101,7 +105,7 @@ RotorControl offers an extensive log output over a serial connection. Connect to
 Upon first launch, RotorControl will boot into **setup mode**. In this mode, the ESP creates its own WiFi network called `RotorControl-XXXXXXXXXXXX`. When RotorControl is in **setup mode**, the LED lights up continously.
 
 To set up RotorControl, connect your phone or laptop to that network and open a browser. Navigate to either `rotor.local` or `192.168.4.1`. In the interface that appears, you can first:
-- set the username and password that is required to connect to the RotorControl UI.
+- set the admin user and password that is required to connect to the RotorControl UI. Leave the password empty to keep the current one. "Zurücksetzen" resets the port and all users to the default admin (`rotor` / `password`).
 - optionally, change the port, under which RotorControl can be reached.
 
 > [!TIP]
@@ -127,11 +131,77 @@ To reset RotorControl to **setup mode**, press and hold the push button for a fe
 ### Open UI
 Once the ESP is succesfully connected, you can begin using RotorControl and access the user interface. To do so, open a browser on any device connected to the same network as the ESP and navigate to `rotor.local`. If you changed the default port, use `rotor.local:[port]` instead, replacing `[port]` with the specific port number you configured.
 
+The hostname (default `rotor`) is used for both DHCP/DNS and mDNS. It can be changed under `Settings > System > Hostname` and takes effect after a reboot.
+
 ## Calibration
 To ensure RotorControl displays the correct rotor position, calibration is required.
 To calibrate, go to `Settings > Calibration > Rotor Calibration` and choose either the guided, or manual calibration process. Before, ensure the physical control unit of the rotator is calibrated, too.
 
+The calibration voltages are the voltages measured at the ADC input (after the voltage divider).
+
+### Voltage Divider
+The rotor's position voltage is fed to the ADS1115 through a voltage divider: `Rotor -- R1 -- ADC input -- R2 -- GND`.
+`Settings > Calibration > Positional Voltage` shows both the voltage at the ADC input and the voltage at the rotor connector, calculated as `U_rotor = U_adc * (R1 + R2) / R2`.
+Enter your resistor values under `Settings > Calibration > Voltage Divider` (default: R1 = 100 kΩ, R2 = 35 kΩ). They only affect the displayed rotor voltage, not the calibration.
+
+## Users & Roles
+Several users can log in to the UI, each with one role:
+
+| Role | Can do |
+|---|---|
+| View only | See the rotor position and state. |
+| Rotate | Everything of *View only*, plus control the rotor (manual and automatic rotation, speed, favorites, lock) and the local UI and feature settings. |
+| Admin | Everything, incl. system settings, calibration, I/O pins, MQTT, user management, reboot, disconnect and firmware updates. |
+
+Admins manage users under `Settings > Users` (up to 8 users). The controller enforces the roles on every HTTP route and on every WebSocket message, the UI only hides what a role can't use. The last admin can't be deleted or demoted.
+
+- Login uses HTTP Basic auth, the browser asks for it. Use the user name in the header to log out or switch the user.
+- Passwords are stored as salted PBKDF2-HMAC-SHA256 hashes, never in plain text.
+- The WebSocket is authenticated with a single-use token from `authenticate`, passed as `ws?token=...`. Unauthenticated WebSocket connections are refused.
+- After an update from a version with a single login, that login becomes the first admin. Lost the admin password? Start the setup mode and use "Zurücksetzen" there.
+- Changing a user's password or role, or deleting the user, closes that user's open connections. Their browser logs in again.
+
+## Reverse Proxy
+The UI uses relative URLs only, so it can be served behind a reverse proxy, also under a sub-path. The WebSocket uses `wss://` when the page is loaded via `https://`.
+The proxy must strip the sub-path and pass WebSocket upgrades through. Example for nginx, serving RotorControl at `https://example.org/rotor/`:
+
+```nginx
+location = /rotor {
+    return 301 /rotor/;
+}
+
+location /rotor/ {
+    proxy_pass http://rotor.local/;          # trailing slash strips /rotor/
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;  # WebSocket at /rotor/ws
+    proxy_set_header Connection "upgrade";
+    proxy_set_header Host $host;
+    proxy_read_timeout 1h;
+    client_max_body_size 2m;                 # firmware upload
+}
+```
+
+Routes in the UI use the URL hash (e.g. `/rotor/#/settings/system`). Old links like `/settings/system` are converted automatically.
+
+## MQTT
+RotorControl can publish its state to an MQTT broker and be controlled through it. Configure it under `Settings > System > MQTT`: broker host, port (default 1883), optional user and password, and a base topic (default `rotorcontrol/<hostname>`). Changes are applied immediately, the card shows whether the broker is connected. The connection is plain TCP (no TLS). Settings are stored on the device and travel over the WebSocket, so they work behind the reverse proxy as well; the password is never sent back to the UI.
+
+| Topic | Direction | Payload |
+|---|---|---|
+| `<base>/status` | out, retained | `online` / `offline` (last will) |
+| `<base>/state` | out, retained | JSON: `angle`, `rotation` (-1/0/1), `direction` (`ccw`/`stop`/`cw`), `autoRotating`, `target`, `speed`, `currentSpeed`, `angularSpeed`, `adcVolts`, `rotorVolts`, `adcOk`, `rssi`, `uptime`, `version` |
+| `<base>/angle` | out, retained | angle in degrees, e.g. `182.4` |
+| `<base>/cmd` | in | JSON like the UI: `{"target": 180}`, `{"target": 10, "useOverlap": false, "useSmoothSpeed": false}`, `{"rotation": 1}`, `{"rotation": 0}`, `{"speed": 60}` |
+| `<base>/set/target` | in | angle in degrees, 0 to 449 |
+| `<base>/set/rotate` | in | `cw`, `ccw` or `stop` |
+| `<base>/set/speed` | in | max speed in %, 0 to 100 |
+| `<base>/set/stop` | in | any payload stops the rotor |
+
+State is published on change (angle ≥ 0.5°, rotation, target or speed) at most 4 times per second, and at least every 30 s. A manual rotation (`cw`/`ccw`) started via MQTT is stopped when the broker connection is lost. The UI lock and the UI user roles do not apply to MQTT commands: anyone who can publish to the command topics can control the rotor, so restrict them with the broker's own access control.
+
+Example: `mosquitto_pub -h broker -t rotorcontrol/rotor/set/target -m 225`
+
 ## Security
 While RotorControl can be used to control a rotator over the internet, it is strongly recommended to do so only via a VPN connection to your network!
 
-Currently, the system lacks encryption, and the websocket connection used to send control commands from the UI to the ESP32 does not include authorization. As a result, if you expose RotorControl to the public internet, there is a risk that anyone could potentially gain control of your rotor.
+RotorControl itself serves plain HTTP. Logins use HTTP Basic auth, so the password is readable on the network unless the UI is served via `https://` through a reverse proxy (see [Reverse Proxy](#reverse-proxy)). The WebSocket requires a login since user roles were added, but don't expose RotorControl to the public internet without HTTPS.

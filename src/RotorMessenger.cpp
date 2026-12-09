@@ -43,9 +43,7 @@ namespace Rotor {
 
             // Angle | only included in msg if specified
             if (with_angle) {
-                doc["adc_v"] = round(rotor_ptr->rotor.last_adc_volts
-                                     * rotor_ptr->rotor.calibration.volt_div_factor
-                                     * 1000.0) / 1000.0;
+                doc["adc_v"] = round(rotor_ptr->rotor.last_adc_volts * 10000.0) / 10000.0;
                 doc["angle"] = round(rotor_ptr->rotor.last_angle * 100.0) / 100.0;
             }
 
@@ -80,12 +78,14 @@ namespace Rotor {
     void Messenger::sendCalibration() {
         msg_buffer = MSG_ID_CALIBRATION;
         msg_buffer += "|";
-        StaticJsonDocument<96> doc;
+        StaticJsonDocument<192> doc;
         doc["a1"] = round(rotor_ptr->rotor.calibration.a1 * 10000.0) / 10000.0;
         doc["u1"] = round(rotor_ptr->rotor.calibration.u1 * 10000.0) / 10000.0;
         doc["a2"] = round(rotor_ptr->rotor.calibration.a2 * 10000.0) / 10000.0;
         doc["u2"] = round(rotor_ptr->rotor.calibration.u2 * 10000.0) / 10000.0;
         doc["offset"] = rotor_ptr->rotor.calibration.offset;
+        doc["r1"] = rotor_ptr->rotor.divider.r1;
+        doc["r2"] = rotor_ptr->rotor.divider.r2;
         serializeJson(doc, msg_buffer);
         websocket.textAll(msg_buffer);
     }

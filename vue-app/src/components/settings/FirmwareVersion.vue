@@ -53,7 +53,7 @@
                   <p class="">{{ $t('settings.firmware.availableFirmware') }}</p>
                   <a
                     class="flex-cc gap-half link-with-icon txt-dark"
-                    href="https://www.wraase.de/rotorcontrol/#firmware"
+                    :href="moreInfoUrl"
                     :title="$t('settings.firmware.moreInfoDscr')"
                     target="_blank"
                   >
@@ -154,7 +154,7 @@ import SmoothHeightWrap from '@/components/SmoothHeightWrap.vue';
 
 import { useSettingsStore } from '@/stores/settings';
 import { compareVersions } from 'compare-versions';
-import { ref, shallowRef } from 'vue';
+import { ref, shallowRef, computed } from 'vue';
 
 import { useI18n } from "vue-i18n";
 const { t } = useI18n();
@@ -179,6 +179,21 @@ function compareVersionWithCurrent(version) {
   }
 }
 
+// URL of the firmware list, configured on the device
+const firmwareUrl = computed(() => settingsStore.settings.firmwareUrl || settingsStore.defaultFirmwareUrl);
+
+// "More info" link: the directory of the firmware list
+const moreInfoUrl = computed(() => {
+  if (firmwareUrl.value === settingsStore.defaultFirmwareUrl) {
+    return 'https://www.wraase.de/rotorcontrol/#firmware';
+  }
+  try {
+    return new URL('./', firmwareUrl.value).href;
+  } catch (e) {
+    return firmwareUrl.value;
+  }
+});
+
 // Search for new firmware versions
 async function searchForUpdate() {
   searchBtn.value.style.width = String(searchBtn.value.offsetWidth) + 'px';
@@ -186,7 +201,7 @@ async function searchForUpdate() {
 
   try {
     // Get json of firmwares from server
-    const response = await fetch('https://www.wraase.de/rotorcontrol/firmwares.json', {
+    const response = await fetch(firmwareUrl.value, {
       headers: {
         "Cache-Control": "no-store"
       }

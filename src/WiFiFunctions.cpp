@@ -11,6 +11,8 @@
 #include <BlinkingLED.h>
 #include <Timer.h>
 #include <RotorServer.h>
+#include <Settings.h>
+#include <Users.h>
 
 #include <AppAssets.h>
 
@@ -104,12 +106,12 @@ namespace WiFiFunctions {
 
   // => Init mDNS
   bool initMDNS() {
-    if(!MDNS.begin(local_url)) {
+    if(!MDNS.begin(Settings::hostname.c_str())) {
         Serial.println("[WiFi] Error: Could not start mDNS");
         return false;
     }
     Serial.print("[Server] Local URL: http://");
-    Serial.print(local_url);
+    Serial.print(Settings::hostname);
     Serial.println(".local");
     return true;
   }
@@ -218,14 +220,16 @@ namespace WiFiFunctions {
       return false;
     }
 
+    // Set hostname for DHCP/DNS. Must be set before WiFi.mode(), the
+    // Arduino core applies it to the network interface when STA starts.
+    WiFi.setHostname(Settings::hostname.c_str());
+
     // Set WiFi mode
     if (!WiFi.mode(WIFI_STA)) {
       Serial.println("[WiFi] Error: Could not set WiFi to STATION mode.");
       return false;
     }
 
-    // Set hostname
-    WiFi.hostname("RotorControl-" + version);
 
     // Try repeatedly to connect to WiFi for 6 seconds
     // Reset when button pressed for two seconds
@@ -295,10 +299,11 @@ namespace WiFiFunctions {
       return alert;
     }
     if (var == "USER") {
-      return rotor_server.config.user;
+      return Users::firstAdmin();
     }
     if (var == "PASSWORD") {
-      return rotor_server.config.password;
+      // Passwords are stored hashed, leave empty to keep the current one
+      return String();
     }
     if (var == "PORT") {
       return String(rotor_server.config.port);
@@ -364,6 +369,7 @@ namespace WiFiFunctions {
     // Load rotor server config
     rotor_server.loadConfig();
     rotor_server.printConfig();
+    Users::init();
 
     // --------------------------
     // Configure AP server routes
@@ -420,18 +426,26 @@ namespace WiFiFunctions {
 
       if (request->hasParam("user") && request->hasParam("pw") && request->hasParam("port")) {
         // Unpack parameters, server config
-        rotor_server.config.user = request->getParam("user")->value();
-        rotor_server.config.password = request->getParam("pw")->value();
+        const String user = request->getParam("user")->value();
+        const String pw = request->getParam("pw")->value();
         rotor_server.config.port = (uint16_t) request->getParam("port")->value().toInt();
 
-        Serial.print("Received server config: (User) ");
-        Serial.print(rotor_server.config.user);
-        Serial.print(" | (PW) ");
-        Serial.print(rotor_server.config.password);
+        Serial.print("Received server config: (Admin) ");
+        Serial.print(user);
         Serial.print(" | (Port) ");
         Serial.println(rotor_server.config.port);
 
         success = rotor_server.saveConfig();
+
+        // Create the admin or set its password. Empty password keeps the current one.
+        if (success && pw.length()) {
+          String err = Users::setUser(user, pw, Users::ROLE_ADMIN);
+          if (err.length()) {
+            Serial.print("Could not save admin user: ");
+            Serial.println(err);
+            success = false;
+          }
+        }
       }
 
       // Could not receive/save server config
@@ -448,13 +462,12 @@ namespace WiFiFunctions {
     // --------------------
     server->on("/reset", HTTP_GET, [](AsyncWebServerRequest* request) {
       // Reset server config
-      bool success = rotor_server.resetConfig();
+      // Also resets the users to the default admin, for when the admin password is lost
+      bool success = rotor_server.resetConfig() && Users::resetToDefault();
 
       if (success) {
-        Serial.print("Reset server config to: (User) ");
-        Serial.print(rotor_server.config.user);
-        Serial.print(" | (PW) ");
-        Serial.print(rotor_server.config.password);
+        Serial.print("Reset server config to: (Admin) ");
+        Serial.print(sta_default_user);
         Serial.print(" | (Port) ");
         Serial.println(rotor_server.config.port);
         alert += "Die Serverkonfiguration wurde zurückgesetzt.<br>";

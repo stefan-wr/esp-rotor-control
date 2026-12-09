@@ -7,7 +7,9 @@
 </template>
 
 <script setup>
-import { RouterView } from 'vue-router';
+import { RouterView, useRouter, useRoute } from 'vue-router';
+import { allowedRoute } from '@/router';
+import { useAuthStore } from '@/stores/auth';
 import Header from '@/components/Header.vue';
 import Demo from '@/components/Demo.vue';
 
@@ -20,6 +22,20 @@ const { t } = useI18n();
 
 const rotorStore = useRotorStore();
 const uiStore = useUIStore();
+const authStore = useAuthStore();
+const router = useRouter();
+const route = useRoute();
+
+// Leave pages the user's role doesn't allow, once the role is known
+watch(
+  () => authStore.auth.role,
+  () => {
+    const allowed = allowedRoute(route);
+    if (allowed !== true) {
+      router.replace(allowed);
+    }
+  }
+);
 
 const demo = (import.meta.env.MODE === 'demo') ? true : false;
 

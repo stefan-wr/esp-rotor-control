@@ -1,3 +1,5 @@
+// Must be first: normalizes the page URL for sub-path / reverse proxy use
+import './basePath';
 import { createApp } from 'vue';
 import { createPinia } from 'pinia';
 import { createI18n } from 'vue-i18n';
@@ -53,7 +55,14 @@ import {
     faDownload,
     faDisplay,
     faFont,
-    faCircleQuestion
+    faCircleQuestion,
+    faWaveSquare,
+    faTowerBroadcast,
+    faUsers,
+    faUser,
+    faEye,
+    faRightFromBracket,
+    faTrash
 } from '@fortawesome/free-solid-svg-icons';
 
 library.add(
@@ -99,7 +108,14 @@ library.add(
     faDownload,
     faDisplay,
     faFont,
-    faCircleQuestion
+    faCircleQuestion,
+    faWaveSquare,
+    faTowerBroadcast,
+    faUsers,
+    faUser,
+    faEye,
+    faRightFromBracket,
+    faTrash
 );
 
 

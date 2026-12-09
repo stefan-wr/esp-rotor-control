@@ -3,7 +3,7 @@
     <!-- Menu -->
     <div id="settings-left" class="flex-vst gap-one" style="height: 100%">
       <ul id="settings-menu" class="flex-vst gap-half">
-        <li v-for="item in settingsMenu">
+        <li v-for="item in settingsMenu.filter((item) => authStore.hasRole(item.role))">
           <RouterLink
             class="button btn-std-resp menu-item flex-cst gap-half "
             :to="item.name"
@@ -58,16 +58,19 @@ import Footer from '@/components/Footer.vue';
 
 import { onBeforeMount, onBeforeUpdate } from 'vue';
 import { useUIStore } from '@/stores/ui';
+import { useAuthStore } from '@/stores/auth';
 import { RouterLink, RouterView, useRoute } from 'vue-router';
 
 const uiStore = useUIStore();
+const authStore = useAuthStore();
 const route = useRoute();
 
 const settingsMenu = [
   {
     name: 'system',
     icon: 'fa-microchip',
-    label: 'settings.system'
+    label: 'settings.system',
+    role: 'admin'
   },
   {
     name: 'ui',
@@ -77,12 +80,20 @@ const settingsMenu = [
   {
     name: 'features',
     icon: 'fa-arrows-spin',
-    label: 'settings.functions'
+    label: 'settings.functions',
+    role: 'rotate'
   },
   {
     name: 'calibration',
     icon: 'fa-compass',
-    label: 'settings.calibration'
+    label: 'settings.calibration',
+    role: 'admin'
+  },
+  {
+    name: 'users',
+    icon: 'fa-users',
+    label: 'settings.users.menu',
+    role: 'admin'
   }
 ];
 

@@ -4,6 +4,7 @@
 #include <Arduino.h>
 #include <Adafruit_ADS1X15.h>
 #include <Preferences.h>
+#include <mutex>
 
 
 namespace Rotor {
@@ -19,6 +20,26 @@ namespace Rotor {
 
         // PREFS for calibration parameters
         Preferences cal_prefs;
+
+        // PREFS for rotor settings
+        Preferences rot_prefs;
+
+        // State of the rotation pins. Guarded by a mutex, because it's changed from both
+        // the main loop (speed ramp) and the webserver task (start / stop commands).
+        std::mutex pins_mutex;
+        int8_t active_dir = -1;     // -1: stopped, 0: CCW, 1: CW
+        bool use_pwm = false;       // Control speed via PWM on rotation pins
+        uint8_t pwm_speed = 0;      // 0% to 100%
+        uint32_t pwm_freq = 0;      // in Hz
+
+        // => Configure PWM timer with given frequency
+        bool configPWMTimer(const uint32_t freq);
+
+        // => Attach rotation pins to PWM peripheral, rotor is stopped afterwards
+        bool initPins();
+
+        // => Write current state to rotation pins, pins_mutex must be locked
+        void applyPins();
 
         // => Save calibration factors to PREFS
         void saveCalibration();        
@@ -40,9 +61,24 @@ namespace Rotor {
         struct {
             float u1, u2, a1, a2;
             float d_grad, u_0;
-            const float volt_div_factor = 1.5f;
             float offset;
         } calibration;
+
+        // Voltage divider in front of the ADC input:
+        // Rotor --- R1 --- ADC input --- R2 --- GND
+        // Values in Ohm. With r1 = 0 the ADC voltage equals the rotor voltage.
+        struct {
+            float r1, r2;
+        } divider;
+
+        // => Factor from ADC input voltage to rotor voltage, (R1 + R2) / R2
+        float getDividerFactor() const;
+
+        // => Rotor voltage before the divider, from the last ADC reading
+        float getRotorVolts() const { return last_adc_volts * getDividerFactor(); }
+
+        // => Set voltage divider resistor values and save
+        bool setDivider(const float r1, const float r2);
 
         // Default construcutor
         Rotation() {};
@@ -70,10 +106,27 @@ namespace Rotor {
         float getAngle();
 
         // => Start rotation in given direction
-        void startRotation(const uint8_t dir) const;
+        void startRotation(const uint8_t dir);
 
         // => Stop rotor
-        void stopRotor() const;
+        void stopRotor();
+
+        // => Enable / disable speed control via PWM on rotation pins and save setting
+        void setUsePWM(const bool enable);
+
+        // => Return wether speed is controlled via PWM on rotation pins
+        bool getUsePWM() const { return use_pwm; }
+
+        // => Set PWM frequency in Hz and save setting.
+        // Returns false if frequency is out of range or could not be applied.
+        bool setPWMFreq(const uint32_t freq);
+
+        // => Get PWM frequency in Hz
+        uint32_t getPWMFreq() const { return pwm_freq; }
+
+        // => Set speed (0% to 100%) via PWM on rotation pins.
+        // Only affects the pins if PWM is enabled and the rotor is rotating.
+        void setSpeedPWM(const uint8_t speed);
 
         // => Set DAC voltage on speed pin
         void setSpeedDAC(const uint8_t speed) const;

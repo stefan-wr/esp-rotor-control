@@ -4,7 +4,7 @@
     font-family: 'Inter';
     font-style: normal;
     font-weight: 400;
-    src: local('Inter'), local('Inter-Regular'), url('/inter-regular.woff2') format('woff2');
+    src: local('Inter'), local('Inter-Regular'), url('inter-regular.woff2') format('woff2');
 }
 
 @font-face {
@@ -12,7 +12,7 @@
     font-family: 'Inter';
     font-style: normal;
     font-weight: 700;
-    src: local('Inter'), local('Inter-Bold'), url('/inter-700.woff2') format('woff2');
+    src: local('Inter'), local('Inter-Bold'), url('inter-700.woff2') format('woff2');
 }
 
 /* HTML and BODY */
@@ -457,7 +457,9 @@ button:disabled {
 
 /* Input - Text and Number */
 input[type='text'],
-input[type='number'] {
+input[type='number'],
+input[type='password'],
+input[type='url'] {
     font-size: 1rem;
     width: 100%;
     min-height: $input-height;
