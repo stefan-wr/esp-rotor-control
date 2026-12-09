@@ -10,6 +10,7 @@
 #include <Screen.h>             // Exposes Global: screen
 #include <RotorSocket.h>
 #include <Mqtt.h>
+#include <Users.h>
 
 #define SOCKET_URL "/ws"
 
@@ -24,12 +25,14 @@ namespace RotorSocket {
   uint8_t clients_connected;
 
   // Forward-declare functions
-  void socketReceive(char* msg, const size_t len);
+  void socketReceive(AsyncWebSocketClient* client, char* msg, const size_t len);
   void onSocketEvent(AsyncWebSocket* server, AsyncWebSocketClient* client, AwsEventType type, void* arg, uint8_t* data, size_t len);
 
   // => Add event handler to socket
   void initWebsocket() {
     websocket.onEvent(onSocketEvent);
+    // Reject WebSocket upgrades without a valid login
+    websocket.setFilter(Users::socketFilter);
   }
 
   // ********************
@@ -40,6 +43,13 @@ namespace RotorSocket {
     switch (type) {
       case WS_EVT_CONNECT:
         ++clients_connected;
+
+        // Assign user and role, close unauthenticated clients
+        if (!Users::socketConnect(client)) { break; }
+        Users::sendAuth(client);
+        if (Users::socketRole(client->id()) == Users::ROLE_ADMIN) {
+          Users::sendUsers();
+        }
 
         // -----
 
@@ -62,6 +72,7 @@ namespace RotorSocket {
 
     case WS_EVT_DISCONNECT:
         --clients_connected;
+        Users::socketDisconnect(client->id());
         Serial.print("[Websocket] Client ");
         Serial.print(client->id());
         Serial.println(" disconnected.");
@@ -91,7 +102,7 @@ namespace RotorSocket {
             }
 
             // Receive
-            socketReceive((char*) data, len);
+            socketReceive(client, (char*) data, len);
 
           } else {
             Serial.println("[Websocket] Binary data received unexpectedly.");
@@ -108,7 +119,16 @@ namespace RotorSocket {
   // Socket receive function
   // ***********************
 
-  void socketReceive(char* msg, const size_t len) {
+  // => Minimum role needed to send a message type
+  Users::Role requiredRole(const String &identifier) {
+    if (identifier == MSG_ID_ROTOR || identifier == MSG_ID_LOCK || identifier == MSG_ID_FAVORITES) {
+      return Users::ROLE_ROTATE;
+    }
+    // Calibration, settings, pins, users and anything unknown
+    return Users::ROLE_ADMIN;
+  }
+
+  void socketReceive(AsyncWebSocketClient* client, char* msg, const size_t len) {
     // Separate message from identifier, separated by '|'
     int sep_idx;  // Index of separator
     for(sep_idx = 0; sep_idx < len; ++sep_idx) {
@@ -124,6 +144,30 @@ namespace RotorSocket {
     }
 
     String identifier(msg);
+
+    // ----- ACCESS CONTROL -----
+    // --------------------------
+    if (Users::socketRole(client->id()) < requiredRole(identifier)) {
+      Serial.print("[Websocket] Denied '");
+      Serial.print(identifier);
+      Serial.print("' from client ");
+      Serial.println(client->id());
+      // Undo optimistic UI changes on this client
+      if (identifier == MSG_ID_FAVORITES) {
+        favorites.send();
+      } else if (identifier == MSG_ID_LOCK) {
+        client->text(lock_msg);
+      }
+      Users::sendAuth(client);
+      return;
+    }
+
+    // ----- USERS -----
+    // -----------------
+    if (identifier == MSG_ID_USERS) {
+      Users::receive(client, msg + sep_idx + 1);
+      return;
+    }
 
     // ----- ROTOR -----
     // -----------------

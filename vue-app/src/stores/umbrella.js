@@ -5,6 +5,7 @@ import { defineStore } from 'pinia';
 import { useRotorStore } from './rotor.js';
 import { useSettingsStore } from './settings.js';
 import { useUIStore } from './ui.js';
+import { useAuthStore } from './auth.js';
 
 /**
  * Main store handling all sockets sends and receives.
@@ -15,6 +16,7 @@ export const useUmbrellaStore = defineStore('umbrella', () => {
     const rotorStore = useRotorStore();
     const settingsStore = useSettingsStore();
     const uiStore = useUIStore();
+    const authStore = useAuthStore();
 
     // Check Connection
     // ****************
@@ -35,7 +37,9 @@ export const useUmbrellaStore = defineStore('umbrella', () => {
         if (now - timeOfLastMsg >= connectionTimeout) {
             hasLostConnection.value = true;
             console.log('Connection lost. Closing WebSocket.');
-            socket.socket.close();
+            if (socket.socket) {
+                socket.socket.close();
+            }
         }
     }
 
@@ -60,10 +64,23 @@ export const useUmbrellaStore = defineStore('umbrella', () => {
 
     // Initialise Socket Events
     // ------------------------
-    function initWebSocket() {
+    // The socket is authenticated with a single-use token from the
+    // controller, which checks the browser's login.
+    async function initWebSocket() {
         console.log('[' + socket.gateway + '] Open connection...');
         updateTimeOfLastMsg();
-        socket.socket = new WebSocket(socket.gateway);
+        let url = socket.gateway;
+        try {
+            const token = await authStore.fetchToken();
+            url += (url.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(token);
+        } catch (error) {
+            console.warn('[' + socket.gateway + '] ' + error.message);
+            if (import.meta.env.PROD) {
+                setTimeout(initWebSocket, 2000);
+                return;
+            }
+        }
+        socket.socket = new WebSocket(url);
         // Open
         socket.socket.onopen = function (event) {
             console.log('[' + socket.gateway + '] Connected.');
@@ -85,7 +102,9 @@ export const useUmbrellaStore = defineStore('umbrella', () => {
     // Socket main send function
     // -------------------------
     function sendData(data) {
-        socket.socket.send(data);
+        if (socket.socket && socket.socket.readyState === WebSocket.OPEN) {
+            socket.socket.send(data);
+        }
     }
 
     // Init socket
@@ -102,7 +121,9 @@ export const useUmbrellaStore = defineStore('umbrella', () => {
         calibration: 'CALIBRATION',
         favorites: 'FAVORITES',
         lock: 'LOCK',
-        pins: 'PINS'
+        pins: 'PINS',
+        auth: 'AUTH',
+        users: 'USERS'
     };
 
     // Receivers collection
@@ -113,7 +134,9 @@ export const useUmbrellaStore = defineStore('umbrella', () => {
         [identifiers.calibration]: receiveCalibrationMsg,
         [identifiers.favorites]: receiveFavoritesMsg,
         [identifiers.lock]: receiveLockMsg,
-        [identifiers.pins]: receivePinsMsg
+        [identifiers.pins]: receivePinsMsg,
+        [identifiers.auth]: receiveAuthMsg,
+        [identifiers.users]: receiveUsersMsg
     };
 
     // Receive websocket message
@@ -210,6 +233,22 @@ export const useUmbrellaStore = defineStore('umbrella', () => {
         }
     }
 
+    // Receiver for the logged in user and role
+    function receiveAuthMsg(msg) {
+        const authMsg = JSON.parse(msg);
+        authStore.auth.user = authMsg.user;
+        authStore.auth.role = authMsg.role;
+    }
+
+    // Receiver for the user list (admins only)
+    function receiveUsersMsg(msg) {
+        const usersMsg = JSON.parse(msg);
+        if (Array.isArray(usersMsg.users)) {
+            authStore.users.list = usersMsg.users;
+        }
+        authStore.users.error = usersMsg.error || '';
+    }
+
     // *************
     //    Senders
     // *************
@@ -274,6 +313,11 @@ export const useUmbrellaStore = defineStore('umbrella', () => {
         sendMsg(identifiers.settings, settingsStore.getPWMFreqMsg);
     }
 
+    function sendUser(action, user) {
+        authStore.users.error = '';
+        sendMsg(identifiers.users, JSON.stringify({ action, ...user }));
+    }
+
     // *************
     return {
         hasLostConnection,
@@ -289,6 +333,7 @@ export const useUmbrellaStore = defineStore('umbrella', () => {
         sendScreen,
         sendRotorSettings,
         sendPWMFreq,
-        sendPins
+        sendPins,
+        sendUser
     };
 });

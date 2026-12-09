@@ -10,9 +10,10 @@
 
 namespace RotorServer {
 
-    // => Check an http request for authentication
+    // => Check an http request for authentication, any user role is accepted
+    // (see Users.h for role checks)
     // @param request: Pointer to AsyncWebServerRequest
-    // @return False if not authenticated but required, else true
+    // @return False if not authenticated, else true
     bool authenticateRequest(AsyncWebServerRequest *request);
 
     // Rotor Server Class
@@ -32,13 +33,7 @@ namespace RotorServer {
         // Configuration
         struct {
             uint16_t port = sta_default_port;
-            String user = sta_default_user;
-            String password = sta_default_pw;
-            bool authenticate = true;
         } config;
-
-        // Number of authentications, used in "/authenticate" route
-        uint8_t authentications = 0;
 
         // => Load server config from Preferences
         void loadConfig();

@@ -9,10 +9,16 @@
       :hasBox="uiStore.ui.hasBox"
     ></Compass>
     <aside class="flex-vst gap-one">
-      <ManualRotation></ManualRotation>
-      <SpeedControl></SpeedControl>
-      <Lock></Lock>
-      <Favorites></Favorites>
+      <template v-if="authStore.canRotate">
+        <ManualRotation></ManualRotation>
+        <SpeedControl></SpeedControl>
+        <Lock></Lock>
+        <Favorites></Favorites>
+      </template>
+      <p v-else class="view-only border-box flex-cl gap-half">
+        <Icon icon="fa-solid fa-eye"></Icon>
+        <span>{{ $t('auth.viewOnly', { user: authStore.auth.user }) }}</span>
+      </p>
     </aside>
   </main>
 </template>
@@ -26,8 +32,10 @@ import Lock from '@/components/Lock.vue';
 
 import { onBeforeMount } from 'vue';
 import { useUIStore } from '@/stores/ui';
+import { useAuthStore } from '@/stores/auth';
 
 const uiStore = useUIStore();
+const authStore = useAuthStore();
 
 onBeforeMount(() => {
   uiStore.enableHeaderLinks();
@@ -35,6 +43,12 @@ onBeforeMount(() => {
 </script>
 
 <style lang="scss" scoped>
+.view-only {
+  padding: 1em;
+  border-radius: $content-radius;
+  background-color: var(--content-color-0);
+}
+
 main {
   display: grid;
   align-items: start;

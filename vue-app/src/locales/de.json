@@ -271,6 +271,43 @@
     "language": {
       "title": "Sprache",
       "dscr": "Wähle die Sprache der Benutzeroberfläche."
+    },
+    "users": {
+      "menu": "Benutzer",
+      "title": "Benutzerkonten",
+      "dscr": "Wer sich bei RotorControl anmelden darf und was er tun darf. Der Controller prüft die Rolle bei jeder Aktion.",
+      "roles": {
+        "view": "Nur lesen",
+        "rotate": "Drehen",
+        "admin": "Admin"
+      },
+      "roleDscr": {
+        "view": "sieht den Rotor, kann ihn nicht steuern.",
+        "rotate": "steuert Rotor, Favoriten und Sperre, kann keine Einstellungen ändern.",
+        "admin": "alles, inkl. Einstellungen, Benutzer und Firmware-Updates."
+      },
+      "you": "du",
+      "role": "Rolle",
+      "name": "Benutzername",
+      "password": "Passwort",
+      "newPassword": "Neues Passwort",
+      "setPasswordDscr": "Neues Passwort setzen.",
+      "deleteDscr": "Benutzer löschen.",
+      "deleteAlert": "Benutzer {name} löschen?",
+      "reloginHint": "Nach einer Änderung verbinden sich offene Seiten des Benutzers neu, der Browser fragt eventuell erneut nach der Anmeldung.",
+      "addTitle": "Benutzer hinzufügen",
+      "add": "Hinzufügen",
+      "rules": "Bis zu {max} Benutzer. Namen: 1 bis 32 Zeichen a-z, A-Z, 0-9, '.', '_', '-'. Passwörter: 4 bis 64 Zeichen.",
+      "errors": {
+        "invalidName": "Ungültiger Benutzername.",
+        "invalidPassword": "Ungültiges Passwort, 4 bis 64 Zeichen verwenden.",
+        "invalidRole": "Ungültige Rolle.",
+        "maxUsers": "Maximale Anzahl an Benutzern erreicht.",
+        "lastAdmin": "Der letzte Admin kann nicht gelöscht werden oder die Admin-Rolle verlieren.",
+        "unknownUser": "Unbekannter Benutzer.",
+        "saveFailed": "Die Benutzer konnten nicht gespeichert werden.",
+        "invalidAction": "Ungültige Anfrage."
+      }
     }
   },
   "calibration": {
@@ -327,5 +364,9 @@
     "preUpdateError3": "@:update.updateFailed (Leeren Token von RotorControl erhalten.)",
     "updateError1": "@:update.updateFailed Die Firmware-Datei wurde nicht akzeptiert. ({response})",
     "updateError2": "@:update.updateFailed Die Firmware-Datei konnte nicht hochgeladen werden."
+  },
+  "auth": {
+    "viewOnly": "Angemeldet als {user} mit Nur-Lesen-Zugriff. Für die Rotorsteuerung wird die Rolle Drehen benötigt, bitte einen Admin fragen.",
+    "logoutDscr": "Angemeldet als {user} ({role}). Klicken zum Abmelden oder Benutzer wechseln."
   }
 }

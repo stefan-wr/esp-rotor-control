@@ -57,7 +57,12 @@ import {
     faFont,
     faCircleQuestion,
     faWaveSquare,
-    faTowerBroadcast
+    faTowerBroadcast,
+    faUsers,
+    faUser,
+    faEye,
+    faRightFromBracket,
+    faTrash
 } from '@fortawesome/free-solid-svg-icons';
 
 library.add(
@@ -105,7 +110,12 @@ library.add(
     faFont,
     faCircleQuestion,
     faWaveSquare,
-    faTowerBroadcast
+    faTowerBroadcast,
+    faUsers,
+    faUser,
+    faEye,
+    faRightFromBracket,
+    faTrash
 );
 
 

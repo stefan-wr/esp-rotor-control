@@ -8,6 +8,7 @@
 #include <RotorServer.h>
 #include <RotorSocket.h>      // Exposes Global: websocket
 #include <Firmware.h>         // Exposes Global: firmware
+#include <Users.h>
 
 #include <AppIndex.h>
 #include <AppAssets.h>
@@ -16,18 +17,11 @@
 
 namespace RotorServer {
 
-  // => Check an http request for authentication
+  // => Check an http request for authentication, any user role is accepted
   // @param request: Pointer to AsyncWebServerRequest
-  // @return False if not authenticated but required, else true
+  // @return False if not authenticated, else true
   bool authenticateRequest(AsyncWebServerRequest *request) {
-    if (rotor_server.config.authenticate) { 
-      if (!request->authenticate(rotor_server.config.user.c_str(),
-                                rotor_server.config.password.c_str())) {
-        request->requestAuthentication();
-        return false;
-      }
-    } 
-    return true;
+    return Users::require(request, Users::ROLE_VIEW);
   }
 
 
@@ -41,8 +35,6 @@ namespace RotorServer {
       Serial.println("[Server] Could not load server configuration! Use default configuration instead.");
     }
     config.port = config_prefs.getUShort("port", sta_default_port);
-    config.user = config_prefs.getString("user", sta_default_user);
-    config.password = config_prefs.getString("password", sta_default_pw);
     config_prefs.end();
   }
 
@@ -53,8 +45,6 @@ namespace RotorServer {
       return false;
     };
     config_prefs.putUShort("port", config.port);
-    config_prefs.putString("user", config.user);
-    config_prefs.putString("password", config.password);
     config_prefs.end();
     return true;
   }
@@ -62,18 +52,12 @@ namespace RotorServer {
   // => Reset server config in Preferences
   bool RotorServer::resetConfig() {
     config.port = sta_default_port;
-    config.user = sta_default_user;
-    config.password = sta_default_pw;
     return saveConfig();
   }
 
   // => Print current server config to Serial
   void RotorServer::printConfig() const {
-    Serial.print("[Server] config from PREFS: (User) ");
-    Serial.print(config.user);
-    Serial.print(" | (PW) ");
-    Serial.print(config.password);
-    Serial.print(" | (Port) ");
+    Serial.print("[Server] config from PREFS: (Port) ");
     Serial.println(config.port);
   }
 
@@ -85,6 +69,7 @@ namespace RotorServer {
   // => Init server
   void RotorServer::init() {
     loadConfig();
+    Users::init();
     server = new AsyncWebServer(config.port);
     addRoutes();
     RotorSocket::initWebsocket();
@@ -112,6 +97,9 @@ namespace RotorServer {
       if (request->method() == HTTP_OPTIONS) {
           // CORS preflight
         request->send(200);
+      } else if (request->url().equals("/ws")) {
+        // WebSocket upgrade rejected by Users::socketFilter
+        request->send(401, "text/plain", "unauthorized");
       } else {
         // Send root, necessary for page reloads in Vue-App (redirect won't work)
         if (!authenticateRequest(request)) { return; }
@@ -170,33 +158,22 @@ namespace RotorServer {
 
     // Reboot ESP
     server->on("/reboot", HTTP_GET, [](AsyncWebServerRequest* request) {
-      if (!authenticateRequest(request)) { return; }
+      if (!Users::require(request, Users::ROLE_ADMIN)) { return; }
       request->send(200);
       delay(1000);
       ESP.restart();
     });
 
 
-    // Authenticate
-    server->on("/authenticate", HTTP_GET, [](AsyncWebServerRequest* request) {
-      if (rotor_server.config.authenticate) {
-        if (!rotor_server.authentications ||
-            !request->authenticate(rotor_server.config.user.c_str(),
-                                  rotor_server.config.password.c_str())) {
-          rotor_server.authentications++;
-          return request->requestAuthentication();
-        }
-      }
-      rotor_server.authentications = 0;
-      request->send(200);
-    });
+    // Authenticate: returns user, role and a token for the WebSocket
+    server->on("/authenticate", HTTP_GET, Users::handleAuthenticate);
 
 
     // URLS not available in demo mode
     #ifndef DEMO_MODE
     // Disconnect ESP from network
     server->on("/disconnect", HTTP_GET, [](AsyncWebServerRequest* request) {
-      if (!authenticateRequest(request)) { return; }
+      if (!Users::require(request, Users::ROLE_ADMIN)) { return; }
       request->send(200);
       WiFiFunctions::resetCredentials();
       delay(1000);
