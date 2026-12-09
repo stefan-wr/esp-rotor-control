@@ -9,6 +9,8 @@ import SettingsUI from '../components/settings/SettingsUI.vue';
 import SettingsFeatures from '../components/settings/SettingsFeatures.vue';
 import SettingsCalibration from '../components/settings/SettingsCalibration.vue';
 import SettingsLicenses from '../components/settings/SettingsLicenses.vue';
+import SettingsUsers from '../components/settings/SettingsUsers.vue';
+import { useAuthStore } from '@/stores/auth';
 
 const router = createRouter({
     // Hash history: works directly and behind a reverse proxy under any sub-path
@@ -34,10 +36,12 @@ const router = createRouter({
             component: SettingsView,
             children: [
                 { path: '', redirect: {name: 'system'} },
-                { path: 'system', name: 'system', component: SettingsSystem },
+                // meta.role: minimum user role, the controller enforces it too
+                { path: 'system', name: 'system', component: SettingsSystem, meta: { role: 'admin' } },
                 { path: 'ui', name: 'ui', component: SettingsUI },
-                { path: 'features', name: 'features', component: SettingsFeatures },
-                { path: 'calibration', name : 'calibration', component: SettingsCalibration },
+                { path: 'features', name: 'features', component: SettingsFeatures, meta: { role: 'rotate' } },
+                { path: 'calibration', name : 'calibration', component: SettingsCalibration, meta: { role: 'admin' } },
+                { path: 'users', name: 'users', component: SettingsUsers, meta: { role: 'admin' } },
                 { path: 'licenses', name: 'licenses', component: SettingsLicenses }
             ]
         },
@@ -87,7 +91,8 @@ const router = createRouter({
         {
             path: '/update',
             name: 'update',
-            component: UpdateView
+            component: UpdateView,
+            meta: { role: 'admin' }
         },
 
         // Catch-all route to main page
@@ -97,5 +102,16 @@ const router = createRouter({
         }
     ]
 });
+
+// Send users to the interface settings if their role doesn't allow a page
+export function allowedRoute(to) {
+    const authStore = useAuthStore();
+    if (to.matched.every((record) => authStore.hasRole(record.meta.role))) {
+        return true;
+    }
+    return { name: 'ui' };
+}
+
+router.beforeEach(allowedRoute);
 
 export default router;

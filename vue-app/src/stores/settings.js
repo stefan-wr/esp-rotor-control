@@ -3,9 +3,11 @@ import { defineStore } from 'pinia';
 import { useStorage } from '@vueuse/core';
 
 import { useUmbrellaStore } from './umbrella.js';
+import { useAuthStore } from './auth.js';
 
 export const useSettingsStore = defineStore('settings', () => {
     const umbrellaStore = useUmbrellaStore();
+    const authStore = useAuthStore();
 
     // Allowed range of PWM frequency in Hz (see globals.h)
     const pwmFreqMin = 5;
@@ -131,9 +133,9 @@ export const useSettingsStore = defineStore('settings', () => {
         return favorites.array.length >= maxFavorites;
     });
 
-    // Is rotor locked by someone else?
+    // Is rotor locked by someone else, or may this user not rotate?
     const isLockedByElse = computed(() => {
-        if (lock.isLocked && lock.name !== lock.by) {
+        if (!authStore.canRotate || (lock.isLocked && lock.name !== lock.by)) {
             return true;
         } else {
             return false;

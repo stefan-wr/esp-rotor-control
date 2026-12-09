@@ -271,6 +271,43 @@
     "language": {
       "title": "Language",
       "dscr": "Choose the language of the user interface."
+    },
+    "users": {
+      "menu": "Users",
+      "title": "User accounts",
+      "dscr": "Who may log in to RotorControl, and what they may do. The controller checks the role for every action.",
+      "roles": {
+        "view": "View only",
+        "rotate": "Rotate",
+        "admin": "Admin"
+      },
+      "roleDscr": {
+        "view": "sees the rotor, can't control it.",
+        "rotate": "controls the rotor, favorites and lock, can't change settings.",
+        "admin": "everything, incl. settings, users and firmware updates."
+      },
+      "you": "you",
+      "role": "Role",
+      "name": "User name",
+      "password": "Password",
+      "newPassword": "New password",
+      "setPasswordDscr": "Set new password.",
+      "deleteDscr": "Delete user.",
+      "deleteAlert": "Delete user {name}?",
+      "reloginHint": "After a change, the user's open pages reconnect and the browser may ask for the login again.",
+      "addTitle": "Add user",
+      "add": "Add",
+      "rules": "Up to {max} users. Names: 1 to 32 characters a-z, A-Z, 0-9, '.', '_', '-'. Passwords: 4 to 64 characters.",
+      "errors": {
+        "invalidName": "Invalid user name.",
+        "invalidPassword": "Invalid password, use 4 to 64 characters.",
+        "invalidRole": "Invalid role.",
+        "maxUsers": "Maximum number of users reached.",
+        "lastAdmin": "The last admin can't be deleted or lose the admin role.",
+        "unknownUser": "Unknown user.",
+        "saveFailed": "Could not save the users.",
+        "invalidAction": "Invalid request."
+      }
     }
   },
   "calibration": {
@@ -327,5 +364,9 @@
     "preUpdateError3": "@:update.updateFailed (Received empty token from RotorControl.)",
     "updateError1": "@:update.updateFailed The firmware file was not accepted. ({response})",
     "updateError2": "@:update.updateFailed The firmware file could not be uploaded."
+  },
+  "auth": {
+    "viewOnly": "Logged in as {user} with view only access. Ask an admin for the rotate role to control the rotor.",
+    "logoutDscr": "Logged in as {user} ({role}). Click to log out or switch user."
   }
 }

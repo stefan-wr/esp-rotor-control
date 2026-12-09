@@ -7,6 +7,7 @@
 #include <BlinkingLED.h>
 #include <Timer.h>
 #include <RotorServer.h>
+#include <Users.h>
 
 #define MAX_FIRMWARE_SIZE 1638400
 
@@ -50,7 +51,7 @@ namespace Firmware {
     // => Handler for update request
     // -----------------------------
     void handleUpdateRequest(AsyncWebServerRequest *request) {
-        if (!RotorServer::authenticateRequest(request)) { return; }
+        if (!Users::require(request, Users::ROLE_ADMIN)) { return; }
 
         firmware.md5 = "";
         firmware.size = 0;

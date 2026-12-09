@@ -22,6 +22,15 @@
         <Icon icon="fa-solid fa-gear" class="show-s-only"></Icon>
         <span class="hide-s">{{ $t('commons.settings') }}</span>
       </RouterLink>
+      <button
+        v-if="authStore.auth.user"
+        class="view-tab logout flex-cc gap-half"
+        :title="$t('auth.logoutDscr', { user: authStore.auth.user, role: $t('settings.users.roles.' + authStore.auth.role) })"
+        @click="authStore.logout()"
+      >
+        <Icon icon="fa-solid fa-right-from-bracket"></Icon>
+        <span class="hide-s">{{ authStore.auth.user }}</span>
+      </button>
     </nav>
   </header>
 </template>
@@ -30,12 +39,14 @@
 import { computed } from 'vue';
 import { useUmbrellaStore } from '@/stores/umbrella';
 import { useUIStore } from '@/stores/ui';
+import { useAuthStore } from '@/stores/auth';
 
 import { useI18n } from "vue-i18n";
 const { t } = useI18n();
 
 const umbrellaStore = useUmbrellaStore();
 const uiStore = useUIStore();
+const authStore = useAuthStore();
 
 /** 
 import { useFps } from '@vueuse/core';
@@ -99,6 +110,14 @@ const ledTitle = computed(() => {
   &:hover, &:focus-visible {
     opacity: 1;
   }
+}
+
+.logout {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
 }
 
 .view-tab.router-link-active {
