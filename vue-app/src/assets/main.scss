@@ -457,7 +457,9 @@ button:disabled {
 
 /* Input - Text and Number */
 input[type='text'],
-input[type='number'] {
+input[type='number'],
+input[type='password'],
+input[type='url'] {
     font-size: 1rem;
     width: 100%;
     min-height: $input-height;

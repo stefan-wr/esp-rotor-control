@@ -148,6 +148,35 @@
       "invalid": "Invalid hostname.",
       "pending": "Saved. Reboot RotorControl to apply the new hostname."
     },
+    "mqtt": {
+      "title": "MQTT",
+      "dscr": "Publishes the rotor state to an MQTT broker and accepts commands to control the rotor. Without a base topic, {example} is used. Changes are applied immediately.",
+      "enabled": "Enabled",
+      "host": "Broker host",
+      "port": "Port",
+      "user": "User",
+      "password": "Password",
+      "optional": "optional",
+      "passwordSet": "saved, leave empty to keep",
+      "clearPassword": "Remove password",
+      "topic": "Base topic",
+      "btnDscr": "Save MQTT settings and reconnect.",
+      "invalid": "Invalid input: host (letters, digits, '.', '-', ':'), port 1 to 65535, base topic without '+', '#' or leading '$'.",
+      "statusOff": "Off",
+      "statusConnected": "Connected",
+      "statusDisconnected": "Not connected",
+      "topicsTitle": "Topics",
+      "topics": {
+        "state": "rotor state as JSON (retained)",
+        "angle": "current angle in degrees (retained)",
+        "status": "online / offline (retained)",
+        "cmd": "JSON command, e.g.",
+        "target": "rotate to angle in degrees (0 to 449)",
+        "rotate": "cw, ccw or stop",
+        "speed": "max speed in % (0 to 100)",
+        "stop": "any payload stops the rotor"
+      }
+    },
     "update": {
       "title": "Firmware Update",
       "dscr": "Update the firmware by uploading a new firmware file.",
