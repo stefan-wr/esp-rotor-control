@@ -28,7 +28,7 @@
 //#define COUNT_LOOP_CYCLE_TIME
 
 // Software version
-const String version = "0.10.2";
+const String version = "0.11.0";
 
 // ESP ID
 String esp_id = "";
