@@ -35,6 +35,7 @@
 * [Calibration](#calibration)
   + [Voltage Divider](#voltage-divider)
 * [Reverse Proxy](#reverse-proxy)
+* [MQTT](#mqtt)
 * [Security](#security)
 
 
@@ -163,6 +164,24 @@ location /rotor/ {
 ```
 
 Routes in the UI use the URL hash (e.g. `/rotor/#/settings/system`). Old links like `/settings/system` are converted automatically.
+
+## MQTT
+RotorControl can publish its state to an MQTT broker and be controlled through it. Configure it under `Settings > System > MQTT`: broker host, port (default 1883), optional user and password, and a base topic (default `rotorcontrol/<hostname>`). Changes are applied immediately, the card shows whether the broker is connected. The connection is plain TCP (no TLS). Settings are stored on the device and travel over the WebSocket, so they work behind the reverse proxy as well; the password is never sent back to the UI.
+
+| Topic | Direction | Payload |
+|---|---|---|
+| `<base>/status` | out, retained | `online` / `offline` (last will) |
+| `<base>/state` | out, retained | JSON: `angle`, `rotation` (-1/0/1), `direction` (`ccw`/`stop`/`cw`), `autoRotating`, `target`, `speed`, `currentSpeed`, `angularSpeed`, `adcVolts`, `rotorVolts`, `adcOk`, `rssi`, `uptime`, `version` |
+| `<base>/angle` | out, retained | angle in degrees, e.g. `182.4` |
+| `<base>/cmd` | in | JSON like the UI: `{"target": 180}`, `{"target": 10, "useOverlap": false, "useSmoothSpeed": false}`, `{"rotation": 1}`, `{"rotation": 0}`, `{"speed": 60}` |
+| `<base>/set/target` | in | angle in degrees, 0 to 449 |
+| `<base>/set/rotate` | in | `cw`, `ccw` or `stop` |
+| `<base>/set/speed` | in | max speed in %, 0 to 100 |
+| `<base>/set/stop` | in | any payload stops the rotor |
+
+State is published on change (angle ≥ 0.5°, rotation, target or speed) at most 4 times per second, and at least every 30 s. A manual rotation (`cw`/`ccw`) started via MQTT is stopped when the broker connection is lost. The UI lock does not apply to MQTT commands.
+
+Example: `mosquitto_pub -h broker -t rotorcontrol/rotor/set/target -m 225`
 
 ## Security
 While RotorControl can be used to control a rotator over the internet, it is strongly recommended to do so only via a VPN connection to your network!

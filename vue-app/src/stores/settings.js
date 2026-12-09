@@ -108,7 +108,15 @@ export const useSettingsStore = defineStore('settings', () => {
         md5: '--',
         bootMinutes: '1786',
         hostname: '',
-        firmwareUrl: ''
+        firmwareUrl: '',
+        mqttEnabled: false,
+        mqttHost: '',
+        mqttPort: 1883,
+        mqttUser: '',
+        mqttHasPassword: false,
+        mqttTopic: '',
+        mqttBaseTopic: '',
+        mqttConnected: false
     });
 
     // Default URL of the list of available firmware versions

@@ -126,6 +126,35 @@
       "invalid": "Ungültiger Hostname.",
       "pending": "Gespeichert. Starte RotorControl neu, um den neuen Hostnamen zu übernehmen."
     },
+    "mqtt": {
+      "title": "MQTT",
+      "dscr": "Veröffentlicht den Rotorzustand an einen MQTT-Broker und nimmt Befehle zur Steuerung des Rotors entgegen. Ohne Basis-Topic wird {example} verwendet. Änderungen werden sofort übernommen.",
+      "enabled": "Aktiviert",
+      "host": "Broker-Host",
+      "port": "Port",
+      "user": "Benutzer",
+      "password": "Passwort",
+      "optional": "optional",
+      "passwordSet": "gespeichert, leer lassen zum Beibehalten",
+      "clearPassword": "Passwort entfernen",
+      "topic": "Basis-Topic",
+      "btnDscr": "MQTT-Einstellungen speichern und neu verbinden.",
+      "invalid": "Ungültige Eingabe: Host (Buchstaben, Ziffern, '.', '-', ':'), Port 1 bis 65535, Basis-Topic ohne '+', '#' oder führendes '$'.",
+      "statusOff": "Aus",
+      "statusConnected": "Verbunden",
+      "statusDisconnected": "Nicht verbunden",
+      "topicsTitle": "Topics",
+      "topics": {
+        "state": "Rotorzustand als JSON (retained)",
+        "angle": "aktueller Winkel in Grad (retained)",
+        "status": "online / offline (retained)",
+        "cmd": "JSON-Befehl, z. B.",
+        "target": "auf Winkel in Grad drehen (0 bis 449)",
+        "rotate": "cw, ccw oder stop",
+        "speed": "max. Geschwindigkeit in % (0 bis 100)",
+        "stop": "beliebiger Inhalt stoppt den Rotor"
+      }
+    },
     "firmware": {
       "title": "Firmware Version",
       "dscr": "Suche nach vefügbaren Firmware Versionen.",

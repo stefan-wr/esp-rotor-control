@@ -9,6 +9,7 @@
 #include <Favorites.h>
 #include <Screen.h>             // Exposes Global: screen
 #include <RotorSocket.h>
+#include <Mqtt.h>
 
 #define SOCKET_URL "/ws"
 
@@ -44,6 +45,7 @@ namespace RotorSocket {
 
         websocket.textAll(lock_msg);
         Settings::sendSettings();
+        Mqtt::sendSettings();
         Pins::send();
         rotor_ctrl.messenger.sendSpeed();
         rotor_ctrl.messenger.sendCalibration();
@@ -222,7 +224,7 @@ namespace RotorSocket {
     // --------------------
     if (identifier == MSG_ID_SETTINGS) {
       // Deserialize JSON
-      StaticJsonDocument<384> doc;
+      StaticJsonDocument<768> doc;
       DeserializationError err = deserializeJson(doc, msg + sep_idx + 1);
 
       // Test wether deserialization succeeded
@@ -244,6 +246,23 @@ namespace RotorSocket {
           Settings::setFirmwareUrl(cfg_fw_url.as<String>());
         }
         Settings::sendConfig();
+      }
+
+      // MQTT, all keys are sent together by the UI. Distribute current values even if invalid.
+      JsonVariant mqtt_enabled = doc["mqttEnabled"];
+      if (!mqtt_enabled.isNull()) {
+        JsonVariant mqtt_password = doc["mqttPassword"];
+        String password;
+        if (!mqtt_password.isNull()) {
+          password = mqtt_password.as<String>();
+        }
+        Mqtt::setConfig(mqtt_enabled.as<bool>(),
+                        doc["mqttHost"] | Mqtt::config.host,
+                        doc["mqttPort"] | Mqtt::config.port,
+                        doc["mqttUser"] | Mqtt::config.user,
+                        mqtt_password.isNull() ? nullptr : &password,
+                        doc["mqttTopic"] | Mqtt::config.topic);
+        Mqtt::sendSettings();
       }
 
       // Screen

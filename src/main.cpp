@@ -22,6 +22,7 @@
 #include <Stats.h>
 #include <RotorSocket.h>      // Exposes Global: websocket 
 #include <RotorServer.h>      // Exposes Global: rotor_server 
+#include <Mqtt.h>
 
 #define HAS_SCREEN true
 //#define COUNT_LOOP_CYCLE_TIME
@@ -139,6 +140,7 @@ void setup() {
   // Init Settings message buffer
   Settings::initBuffer();
   Settings::loadConfig();
+  Mqtt::loadConfig();
 
   // Initialise screen
   if (has_screen) {
@@ -192,6 +194,9 @@ void setup() {
     Serial.print(":");
     Serial.println(rotor_server.config.port);
     Serial.println();
+
+    // Start MQTT client, connects in the background
+    Mqtt::begin();
   }
 }
 
@@ -313,6 +318,11 @@ void loop() {
         timers.rotorMessage.start();
       }      
     }
+  }
+
+  // MQTT: publish state, apply config changes
+  if (in_station_mode && !firmware.is_updating) {
+    Mqtt::loop();
   }
 
   // Watch active auto rotation
