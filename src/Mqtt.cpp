@@ -3,6 +3,7 @@
 #include <Preferences.h>
 #include <WiFi.h>
 #include <mqtt_client.h>
+#include <mutex>
 
 #include <globals.h>
 #include <Mqtt.h>
@@ -207,14 +208,60 @@ namespace Mqtt {
     // Publishing
     // **********
 
-    // => Queue a message, it is sent by the MQTT task
-    void publish(const String &sub_topic, const String &payload, bool retain) {
-        if (client == nullptr || !connected) {
+    // The MQTT task of ESP-IDF 4.4 sends only one queued (enqueued) message per
+    // second, so queued state messages piled up during rotation and arrived far
+    // too late. State is therefore published directly with esp_mqtt_client_publish()
+    // from a small publisher task. It always sends the latest state only, older
+    // states that weren't sent yet are dropped. This way a slow or stalled broker
+    // connection can neither block the main loop nor build up a backlog.
+
+    std::mutex client_mutex;            // Guards client against stopClient() while publishing
+    std::mutex pending_mutex;           // Guards pending state
+    String pending_state;
+    String pending_angle;
+    bool has_pending = false;
+    TaskHandle_t publisher_task = nullptr;
+
+    // => Publisher task, sends the latest pending state
+    void publisherTask(void *param) {
+        String state;
+        String angle;
+        String state_topic;
+        String angle_topic;
+        for (;;) {
+            ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+            {
+                std::lock_guard<std::mutex> lock(pending_mutex);
+                if (!has_pending) {
+                    continue;
+                }
+                state = pending_state;
+                angle = pending_angle;
+                has_pending = false;
+            }
+            std::lock_guard<std::mutex> lock(client_mutex);
+            if (client == nullptr || !connected) {
+                continue;
+            }
+            state_topic = base_topic + "/state";
+            angle_topic = base_topic + "/angle";
+            esp_mqtt_client_publish(client, state_topic.c_str(), state.c_str(), state.length(), 0, 1);
+            esp_mqtt_client_publish(client, angle_topic.c_str(), angle.c_str(), angle.length(), 0, 1);
+        }
+    }
+
+    // => Hand state over to the publisher task, replaces a state not sent yet
+    void publishLatest(const String &state, const String &angle) {
+        if (publisher_task == nullptr) {
             return;
         }
-        const String topic = base_topic + "/" + sub_topic;
-        esp_mqtt_client_enqueue(client, topic.c_str(), payload.c_str(), payload.length(),
-                                0, retain ? 1 : 0, true);
+        {
+            std::lock_guard<std::mutex> lock(pending_mutex);
+            pending_state = state;
+            pending_angle = angle;
+            has_pending = true;
+        }
+        xTaskNotifyGive(publisher_task);
     }
 
     // => Current rotation as -1 (CCW), 0 (stopped), 1 (CW)
@@ -254,8 +301,7 @@ namespace Mqtt {
 
         String payload;
         serializeJson(doc, payload);
-        publish("state", payload, true);
-        publish("angle", String(angle, 1), true);
+        publishLatest(payload, String(angle, 1));
 
         last.angle = angle;
         last.rotation = rotation;
@@ -462,6 +508,7 @@ namespace Mqtt {
 
     // => Create and start the client with the current config
     void startClient() {
+        std::lock_guard<std::mutex> lock(client_mutex);
         if (!config.enabled || config.host.isEmpty() || !in_station_mode) {
             return;
         }
@@ -510,6 +557,7 @@ namespace Mqtt {
 
     // => Stop and destroy the client, publishes "offline" first
     void stopClient() {
+        std::lock_guard<std::mutex> lock(client_mutex);
         if (client == nullptr) {
             return;
         }
@@ -527,6 +575,10 @@ namespace Mqtt {
     // => Start the client if enabled, call once WiFi is connected
     void begin() {
         started = true;
+        if (publisher_task == nullptr) {
+            xTaskCreatePinnedToCore(publisherTask, "mqtt_pub", 4096, nullptr, 2,
+                                    &publisher_task, tskNO_AFFINITY);
+        }
         startClient();
     }
 
