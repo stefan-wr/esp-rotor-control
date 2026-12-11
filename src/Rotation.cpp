@@ -42,7 +42,11 @@ namespace Rotor {
         rot_prefs.begin("rotPrefs", true);
         use_pwm = rot_prefs.getBool("usePWM", false);
         pwm_freq = rot_prefs.getUInt("pwmFreq", rot_pwm_freq);
+        reverse_delay = rot_prefs.getUInt("revDelay", rot_reverse_delay);
         rot_prefs.end();
+        if (reverse_delay > rot_reverse_delay_max) {
+            reverse_delay = rot_reverse_delay;
+        }
         if (pwm_freq < rot_pwm_freq_min || pwm_freq > rot_pwm_freq_max) {
             pwm_freq = rot_pwm_freq;
         }
@@ -233,9 +237,39 @@ namespace Rotor {
         saveCalibration();
     }
 
-    // => Start rotation in given direction
+    // => Return wether starting in given direction must wait for the reverse delay, pins_mutex must be locked
+    bool Rotation::mustWaitForReverse(const int8_t dir) const {
+        return last_dir >= 0 && last_dir != dir && (millis() - stop_ms) < reverse_delay;
+    }
+
+    // => Start rotation in given direction.
+    // If the rotor turned the other way just before, the pins stay off until
+    // the reverse delay has passed. The rotation is then started from loop().
     void Rotation::startRotation(const uint8_t dir) {
         std::lock_guard<std::mutex> lock(pins_mutex);
+        if (active_dir == (int8_t) dir) {
+            pending_dir = -1;
+            return;
+        }
+
+        // Switching directly from one direction to the other: stop first
+        if (active_dir >= 0) {
+            last_dir = active_dir;
+            stop_ms = millis();
+            active_dir = -1;
+            applyPins();
+        }
+
+        if (mustWaitForReverse(dir)) {
+            pending_dir = dir;
+            if (verbose) {
+                Serial.print("[Rotor] Reverse delay, waiting ");
+                Serial.print(reverse_delay - (millis() - stop_ms));
+                Serial.println(" ms before changing direction.");
+            }
+            return;
+        }
+        pending_dir = -1;
         active_dir = dir;
         applyPins();
     }
@@ -243,8 +277,35 @@ namespace Rotor {
     // => Stop rotor
     void Rotation::stopRotor() {
         std::lock_guard<std::mutex> lock(pins_mutex);
+        pending_dir = -1;
+        if (active_dir >= 0) {
+            last_dir = active_dir;
+            stop_ms = millis();
+        }
         active_dir = -1;
         applyPins();
+    }
+
+    // => Energize a pending rotation once the reverse delay has passed
+    void Rotation::loop() {
+        if (pending_dir < 0) { return; }
+        std::lock_guard<std::mutex> lock(pins_mutex);
+        if (pending_dir >= 0 && !mustWaitForReverse(pending_dir)) {
+            active_dir = pending_dir;
+            pending_dir = -1;
+            applyPins();
+        }
+    }
+
+    // => Set reverse delay in ms and save setting
+    bool Rotation::setReverseDelay(const uint32_t delay_ms) {
+        if (delay_ms > rot_reverse_delay_max) { return false; }
+        if (delay_ms == reverse_delay) { return true; }
+        reverse_delay = delay_ms;
+        rot_prefs.begin("rotPrefs", false);
+        rot_prefs.putUInt("revDelay", delay_ms);
+        rot_prefs.end();
+        return true;
     }
 
     // => Enable / disable speed control via PWM on rotation pins and save setting

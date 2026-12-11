@@ -29,6 +29,8 @@ extern uint8_t scl_pin;
 const uint32_t rot_pwm_freq = 1000;     // Default PWM frequency in Hz, can be changed in UI
 const uint32_t rot_pwm_freq_min = 5;    // Lowest allowed PWM frequency in Hz
 const uint32_t rot_pwm_freq_max = 20000;    // Highest allowed PWM frequency in Hz
+const uint32_t rot_reverse_delay = 1000;      // Default min. pause in ms before reversing direction, can be changed in UI
+const uint32_t rot_reverse_delay_max = 30000; // Highest allowed reverse delay in ms
 const uint8_t rot_pwm_min_duty = 20;    // Duty cycle (%) at lowest speed, must be enough to keep the rotor moving
 
 // AP mode server config

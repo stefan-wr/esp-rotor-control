@@ -237,6 +237,12 @@
       "groupInverter": "AC-Motor mit Umrichter / Chopper (IGBT, MOSFET)",
       "groupDC": "DC-Motor"
     },
+    "reverseDelay": {
+      "title": "Umkehrverzögerung",
+      "dscr": "Mindestpause bei abgeschaltetem Motor, bevor der Rotor die Drehrichtung wechselt. Schont Motor und Getriebe. Gilt für alle Benutzer und für jede Art der Steuerung.",
+      "label": "Umkehrverzögerung in Sekunden ({min} – {max})",
+      "btnDscr": "Umkehrverzögerung bestätigen und anwenden."
+    },
     "pins": {
       "title": "I/O-Pins",
       "dscr": "Lege die GPIO-Pins des ESP32 fest. Änderungen werden nach einem Neustart übernommen.",

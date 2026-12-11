@@ -13,6 +13,10 @@ export const useSettingsStore = defineStore('settings', () => {
     const pwmFreqMin = 5;
     const pwmFreqMax = 20000;
 
+    // Allowed range of reverse delay in ms (see globals.h)
+    const reverseDelayMin = 0;
+    const reverseDelayMax = 30000;
+
     // Allowed I/O pins for each function, keep in sync with firmware (Pins.cpp)
     // ESP32-WROOM-32 (DevKit V4). Never used: 1, 3 (serial), 6 - 11 (flash),
     // 12 (flash voltage strapping), 36, 39 (spurious interrupts with WiFi).
@@ -108,6 +112,7 @@ export const useSettingsStore = defineStore('settings', () => {
         adcOk: null,
         usePWM: false,
         pwmFreq: 1000,
+        reverseDelay: 1000,
         md5: '--',
         bootMinutes: '1786',
         hostname: '',
@@ -187,6 +192,16 @@ export const useSettingsStore = defineStore('settings', () => {
     const getPWMFreqMsg = computed(() => {
         return JSON.stringify(settings, ['pwmFreq']);
     });
+
+    // Get reverse delay JSON message
+    const getReverseDelayMsg = computed(() => {
+        return JSON.stringify(settings, ['reverseDelay']);
+    });
+
+    // Is reverse delay (in ms) valid?
+    function isValidReverseDelay(delay) {
+        return Number.isInteger(delay) && delay >= reverseDelayMin && delay <= reverseDelayMax;
+    }
 
     // Is PWM frequency valid?
     function isValidPWMFreq(freq) {
@@ -406,6 +421,14 @@ export const useSettingsStore = defineStore('settings', () => {
         }
     }
 
+    // Set reverse delay in ms
+    function setReverseDelay(delay) {
+        if (!isLockedByElse.value && isValidReverseDelay(delay)) {
+            settings.reverseDelay = delay;
+            umbrellaStore.sendReverseDelay();
+        }
+    }
+
     // Set I/O pins, state is updated when controller responds
     function setPins(newPins) {
         const names = Object.keys(allowedPins);
@@ -431,6 +454,11 @@ export const useSettingsStore = defineStore('settings', () => {
         resetPins,
         pwmFreqMin,
         pwmFreqMax,
+        reverseDelayMin,
+        reverseDelayMax,
+        getReverseDelayMsg,
+        isValidReverseDelay,
+        setReverseDelay,
         calibration,
         defaultFirmwareUrl,
         dividerFactor,

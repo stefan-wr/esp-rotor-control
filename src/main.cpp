@@ -28,7 +28,7 @@
 //#define COUNT_LOOP_CYCLE_TIME
 
 // Software version
-const String version = "0.12.0";
+const String version = "0.13.0";
 
 // ESP ID
 String esp_id = "";
@@ -324,6 +324,9 @@ void loop() {
   if (in_station_mode && !firmware.is_updating) {
     Mqtt::loop();
   }
+
+  // Start a rotation that waited for the reverse delay
+  rotor_ctrl.rotor.loop();
 
   // Watch active auto rotation
   if (in_station_mode && rotor_ctrl.is_auto_rotating) {

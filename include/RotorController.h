@@ -98,6 +98,9 @@ namespace Rotor {
         // => Set PWM frequency in Hz
         void setPWMFreq(const uint32_t freq);
 
+        // => Set reverse delay in ms (min. pause before changing direction)
+        void setReverseDelay(const uint32_t delay_ms);
+
         // => Set calibration parameters, distribute new state to clients
         void setCalibration(const float u1, const float u2,
                             const float a1, const float a2);
