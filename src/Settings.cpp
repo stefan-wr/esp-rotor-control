@@ -110,6 +110,7 @@ namespace Settings {
         doc["rssi"] = (String)WiFi.RSSI();
         doc["hasScreen"] = has_screen;
         doc["useScreen"] = use_screen;
+        doc["adcOk"] = rotor_ctrl.rotor.getADCStatus();
         doc["usePWM"] = rotor_ctrl.rotor.getUsePWM();
         doc["pwmFreq"] = rotor_ctrl.rotor.getPWMFreq();
         doc["md5"] = ESP.getSketchMD5();

@@ -308,6 +308,20 @@
         "saveFailed": "Could not save the users.",
         "invalidAction": "Invalid request."
       }
+    },
+    "hardware": {
+      "title": "Hardware status",
+      "dscr": "Devices found on the I²C bus when the controller booted. Reboot the controller after fixing the wiring.",
+      "display": "Display (SSD1306, 0x3C)",
+      "adc": "A/D converter (ADS1115, 0x48)",
+      "detected": "Detected",
+      "detectedOff": "Detected, switched off",
+      "notDetected": "Not detected",
+      "unknown": "Unknown",
+      "allOk": "All OK",
+      "problem": "Problem",
+      "adcMissing": "Without the A/D converter the rotor position cannot be read.",
+      "checkBus": "Check the wiring of the I²C bus (SDA GPIO {sda}, SCL GPIO {scl})."
     }
   },
   "calibration": {
