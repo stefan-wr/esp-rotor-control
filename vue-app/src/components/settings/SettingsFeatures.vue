@@ -4,8 +4,8 @@
         <KeyboardShortcuts></KeyboardShortcuts>
         <UseOverlap></UseOverlap>
         <UseSmoothSpeed></UseSmoothSpeed>
-        <UsePWM v-if="authStore.isAdmin"></UsePWM>
         <ReverseDelay v-if="authStore.isAdmin"></ReverseDelay>
+        <UsePWM v-if="authStore.isAdmin"></UsePWM>
         <UseScreen v-if="authStore.isAdmin && settingsStore.settings.hasScreen"></UseScreen>
         <ResetLock></ResetLock>
     </div>
