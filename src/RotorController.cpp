@@ -158,6 +158,16 @@ namespace Rotor {
         }
     }
 
+    // => Set reverse delay in ms
+    void RotorController::setReverseDelay(const uint32_t delay_ms) {
+        bool success = rotor.setReverseDelay(delay_ms);
+        if (verbose) {
+            Serial.print(success ? "[Rotor] Set reverse delay: " : "[Rotor] Reverse delay rejected: ");
+            Serial.print(delay_ms);
+            Serial.println(" ms.");
+        }
+    }
+
     // => Set calibration, distribute new state to clients
     void RotorController::setCalibration(const float u1, const float u2,
                                          const float a1, const float a2) {
@@ -289,6 +299,14 @@ namespace Rotor {
     // If angular-speed is zero 3s into auto-rotation, start 3s timeout.
     // *****************************************************************
     void RotorController::watchAutoRotation() {
+        // Rotor is still waiting for the reverse delay: don't start the stall timeout yet
+        if (rotor.isReversePending()) {
+            auto_rot.timer.reset();
+            auto_rot.timer.start();
+            auto_rot.timeout_counter = 0;
+            return;
+        }
+
         // Target reached
         if ((direction == 0 && rotor.last_angle <= auto_rotation_target + auto_rot.tolerance) ||
             (direction == 1 && rotor.last_angle >= auto_rotation_target - auto_rot.tolerance)) {

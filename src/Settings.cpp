@@ -103,7 +103,7 @@ namespace Settings {
         settings_buffer = MSG_ID_SETTINGS;
         settings_buffer += "|"; 
 
-        StaticJsonDocument<640> doc;
+        StaticJsonDocument<768> doc;
         doc["version"] = version;
         doc["espID"] = esp_id;
         doc["ssid"] = WiFiFunctions::wifi_config.ssid;
@@ -113,6 +113,7 @@ namespace Settings {
         doc["adcOk"] = rotor_ctrl.rotor.getADCStatus();
         doc["usePWM"] = rotor_ctrl.rotor.getUsePWM();
         doc["pwmFreq"] = rotor_ctrl.rotor.getPWMFreq();
+        doc["reverseDelay"] = rotor_ctrl.rotor.getReverseDelay();
         doc["md5"] = ESP.getSketchMD5();
         doc["bootMinutes"] = floor(millis() / 60000);
         doc["hostname"] = hostname;
@@ -152,9 +153,10 @@ namespace Settings {
         settings_buffer = MSG_ID_SETTINGS;
         settings_buffer += "|";
 
-        StaticJsonDocument<32> doc;
+        StaticJsonDocument<64> doc;
         doc["usePWM"] = rotor_ctrl.rotor.getUsePWM();
         doc["pwmFreq"] = rotor_ctrl.rotor.getPWMFreq();
+        doc["reverseDelay"] = rotor_ctrl.rotor.getReverseDelay();
 
         serializeJson(doc, settings_buffer);
         websocket.textAll(settings_buffer);

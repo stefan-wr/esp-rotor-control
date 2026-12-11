@@ -32,6 +32,15 @@ namespace Rotor {
         uint8_t pwm_speed = 0;      // 0% to 100%
         uint32_t pwm_freq = 0;      // in Hz
 
+        // Reverse delay: min. pause with motor off before energizing the opposite direction
+        uint32_t reverse_delay = 0;     // in ms
+        int8_t last_dir = -1;           // Direction of the last rotation, -1: none since boot
+        unsigned long stop_ms = 0;      // millis() when the last rotation was stopped
+        int8_t pending_dir = -1;        // Direction waiting for the reverse delay to pass, -1: none
+
+        // => Return wether starting in given direction must wait for the reverse delay, pins_mutex must be locked
+        bool mustWaitForReverse(const int8_t dir) const;
+
         // => Configure PWM timer with given frequency
         bool configPWMTimer(const uint32_t freq);
 
@@ -127,6 +136,20 @@ namespace Rotor {
         // => Set speed (0% to 100%) via PWM on rotation pins.
         // Only affects the pins if PWM is enabled and the rotor is rotating.
         void setSpeedPWM(const uint8_t speed);
+
+        // => Set reverse delay in ms and save setting.
+        // Returns false if the delay is out of range.
+        bool setReverseDelay(const uint32_t delay_ms);
+
+        // => Get reverse delay in ms
+        uint32_t getReverseDelay() const { return reverse_delay; }
+
+        // => Return wether a started rotation is waiting for the reverse delay to pass
+        bool isReversePending() const { return pending_dir >= 0; }
+
+        // => Energize a pending rotation once the reverse delay has passed.
+        // To be called continously from main loop.
+        void loop();
 
         // => Set DAC voltage on speed pin
         void setSpeedDAC(const uint8_t speed) const;

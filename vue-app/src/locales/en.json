@@ -237,6 +237,12 @@
       "groupInverter": "AC motor with inverter / chopper (IGBT, MOSFET)",
       "groupDC": "DC motor"
     },
+    "reverseDelay": {
+      "title": "Reverse Delay",
+      "dscr": "Minimum pause with the motor turned off before the rotor changes its direction of rotation. Protects motor and gearbox. Applies to all users and to every way of controlling the rotor.",
+      "label": "Reverse delay in seconds ({min} – {max})",
+      "btnDscr": "Confirm and apply reverse delay."
+    },
     "lock": {
       "dscr": "Reset the lock status and release the rotor for all users.",
       "btnDscr": "Resets the rotor lock.",

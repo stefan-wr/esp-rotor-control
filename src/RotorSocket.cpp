@@ -339,6 +339,14 @@ namespace RotorSocket {
         // Distribute to clients
         Settings::sendRotorSettings();
       }
+
+      // Reverse delay in ms
+      val = doc["reverseDelay"];
+      if (!val.isNull()) {
+        rotor_ctrl.setReverseDelay(val.as<const uint32_t>());
+        // Distribute to clients
+        Settings::sendRotorSettings();
+      }
     }
 
     // ----- PINS -----

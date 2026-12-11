@@ -313,6 +313,10 @@ export const useUmbrellaStore = defineStore('umbrella', () => {
         sendMsg(identifiers.settings, settingsStore.getPWMFreqMsg);
     }
 
+    function sendReverseDelay() {
+        sendMsg(identifiers.settings, settingsStore.getReverseDelayMsg);
+    }
+
     function sendUser(action, user) {
         authStore.users.error = '';
         sendMsg(identifiers.users, JSON.stringify({ action, ...user }));
@@ -333,6 +337,7 @@ export const useUmbrellaStore = defineStore('umbrella', () => {
         sendScreen,
         sendRotorSettings,
         sendPWMFreq,
+        sendReverseDelay,
         sendPins,
         sendUser
     };
