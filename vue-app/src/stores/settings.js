@@ -105,6 +105,7 @@ export const useSettingsStore = defineStore('settings', () => {
         rssi: '--',
         hasScreen: false,
         useScreen: false,
+        adcOk: null,
         usePWM: false,
         pwmFreq: 1000,
         md5: '--',

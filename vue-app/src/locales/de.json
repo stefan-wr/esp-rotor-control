@@ -308,6 +308,20 @@
         "saveFailed": "Die Benutzer konnten nicht gespeichert werden.",
         "invalidAction": "Ungültige Anfrage."
       }
+    },
+    "hardware": {
+      "title": "Hardware-Status",
+      "dscr": "Geräte, die beim Start des Controllers am I²C-Bus gefunden wurden. Nach einer Korrektur der Verkabelung den Controller neu starten.",
+      "display": "Bildschirm (SSD1306, 0x3C)",
+      "adc": "A/D-Wandler (ADS1115, 0x48)",
+      "detected": "Erkannt",
+      "detectedOff": "Erkannt, ausgeschaltet",
+      "notDetected": "Nicht erkannt",
+      "unknown": "Unbekannt",
+      "allOk": "Alles OK",
+      "problem": "Problem",
+      "adcMissing": "Ohne A/D-Wandler kann die Rotorposition nicht gelesen werden.",
+      "checkBus": "Verkabelung des I²C-Busses prüfen (SDA GPIO {sda}, SCL GPIO {scl})."
     }
   },
   "calibration": {

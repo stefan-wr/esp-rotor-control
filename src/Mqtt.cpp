@@ -295,6 +295,7 @@ namespace Mqtt {
         doc["adcVolts"] = round(rotor_ctrl.rotor.last_adc_volts * 10000.0) / 10000.0;
         doc["rotorVolts"] = round(rotor_ctrl.rotor.getRotorVolts() * 1000.0) / 1000.0;
         doc["adcOk"] = rotor_ctrl.rotor.getADCStatus();
+        doc["screenOk"] = has_screen;
         doc["rssi"] = WiFi.RSSI();
         doc["uptime"] = millis() / 1000;
         doc["version"] = version;

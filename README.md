@@ -189,7 +189,7 @@ RotorControl can publish its state to an MQTT broker and be controlled through i
 | Topic | Direction | Payload |
 |---|---|---|
 | `<base>/status` | out, retained | `online` / `offline` (last will) |
-| `<base>/state` | out, retained | JSON: `angle`, `rotation` (-1/0/1), `direction` (`ccw`/`stop`/`cw`), `autoRotating`, `target`, `speed`, `currentSpeed`, `angularSpeed`, `adcVolts`, `rotorVolts`, `adcOk`, `rssi`, `uptime`, `version` |
+| `<base>/state` | out, retained | JSON: `angle`, `rotation` (-1/0/1), `direction` (`ccw`/`stop`/`cw`), `autoRotating`, `target`, `speed`, `currentSpeed`, `angularSpeed`, `adcVolts`, `rotorVolts`, `adcOk`, `screenOk`, `rssi`, `uptime`, `version` |
 | `<base>/angle` | out, retained | angle in degrees, e.g. `182.4` |
 | `<base>/cmd` | in | JSON like the UI: `{"target": 180}`, `{"target": 10, "useOverlap": false, "useSmoothSpeed": false}`, `{"rotation": 1}`, `{"rotation": 0}`, `{"speed": 60}` |
 | `<base>/set/target` | in | angle in degrees, 0 to 449 |
