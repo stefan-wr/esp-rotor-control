@@ -189,6 +189,83 @@ namespace WiFiFunctions {
   }
 
 
+
+  // =======================================
+  // Connect to the strongest access point
+  // =======================================
+
+  // Last disconnect reason reported by the WiFi driver, 0 = none
+  volatile uint8_t last_disconnect_reason = 0;
+  bool disconnect_logger_registered = false;
+
+  // => Log the reason of every STA disconnect, helps diagnosing failed connects
+  void registerDisconnectLogger() {
+    if (disconnect_logger_registered) return;
+    WiFi.onEvent([](WiFiEvent_t event, WiFiEventInfo_t info) {
+      last_disconnect_reason = info.wifi_sta_disconnected.reason;
+      Serial.printf("[WiFi] Disconnected, reason %u (%s)\n",
+                    info.wifi_sta_disconnected.reason,
+                    WiFi.disconnectReasonName((wifi_err_reason_t) info.wifi_sta_disconnected.reason));
+    }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
+    disconnect_logger_registered = true;
+  }
+
+  // => Scan for all access points broadcasting the configured SSID and
+  // connect to the one with the strongest signal (locked to its BSSID and channel).
+  // Falls back to the saved BSSID, or to a plain SSID connect, if the scan
+  // does not find the network (e.g. hidden SSID).
+  // Blocks for the duration of the scan (about 2-4 s).
+  void connectStrongest() {
+    // Make sure no connect attempt is running, a scan would otherwise fail
+    WiFi.disconnect(false, false);
+    delay(100);
+
+    // Synchronous scan, all channels, include hidden networks
+    int16_t n = WiFi.scanNetworks(false, true);
+
+    int best = -1;
+    if (n > 0) {
+      for (int i = 0; i < n; ++i) {
+        if (WiFi.SSID(i) != wifi_config.ssid) continue;
+        if (verbose) {
+          Serial.printf("[WiFi] Found AP %s {%s} ch %d, RSSI %d\n",
+                        WiFi.SSID(i).c_str(), WiFi.BSSIDstr(i).c_str(),
+                        WiFi.channel(i), WiFi.RSSI(i));
+        }
+        if (best < 0 || WiFi.RSSI(i) > WiFi.RSSI(best)) best = i;
+      }
+    } else if (n < 0) {
+      Serial.printf("[WiFi] Network scan failed (%d).\n", n);
+    }
+
+    if (best >= 0) {
+      uint8_t bssid[6];
+      memcpy(bssid, WiFi.BSSID(best), 6);
+      int32_t channel = WiFi.channel(best);
+      Serial.printf("[WiFi] Connecting to strongest AP %s {%s} ch %d, RSSI %d\n",
+                    wifi_config.ssid.c_str(), WiFi.BSSIDstr(best).c_str(),
+                    channel, WiFi.RSSI(best));
+      WiFi.scanDelete();
+      WiFi.begin(wifi_config.ssid.c_str(), wifi_config.password.c_str(), channel, bssid);
+      return;
+    }
+    WiFi.scanDelete();
+
+    // Network not seen in scan: let the driver search all channels itself
+    // and pick the strongest AP with this SSID.
+    WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
+    WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
+    Serial.print("[WiFi] SSID not found in scan. Connecting to ");
+    Serial.print(wifi_config.ssid);
+    Serial.println(" by SSID only (all-channel scan, strongest signal).");
+    WiFi.begin(wifi_config.ssid.c_str(), wifi_config.password.c_str());
+  }
+
+  // => Reconnect after a lost connection, rescanning for the strongest AP
+  void reconnect() {
+    connectStrongest();
+  }
+
   // =================================================
   // Initialise WiFi connection from saved parameters.
   // =================================================
@@ -211,14 +288,8 @@ namespace WiFiFunctions {
       return false;
     }
 
-    // Check for MAC address
-    if (wifi_config.bssid == "") {
-      Serial.println("[WiFi] Can not connect WiFi. BSSID is missing.");
-      return false;
-    } else if (!bssidToUint8()) {
-      Serial.println("[WiFi] Can not connect WiFi. BSSID conversion failed.");
-      return false;
-    }
+    // The saved BSSID is only informational: the AP is chosen by a scan
+    // before every connect attempt (strongest signal wins).
 
     // Set hostname for DHCP/DNS. Must be set before WiFi.mode(), the
     // Arduino core applies it to the network interface when STA starts.
@@ -236,13 +307,16 @@ namespace WiFiFunctions {
     uint8_t n_try = 1;
     Timer connect_timer(6000);  // 6 s
 
+    // Don't keep credentials in the driver's own flash storage and
+    // don't let the Arduino core retry on its own, we handle retries here
+    WiFi.persistent(false);
+    WiFi.setAutoReconnect(false);
+    WiFi.setSleep(false);
+    registerDisconnectLogger();
+
     // Connect WiFi, first try
-    Serial.print("[WiFi] Connecting to ");
-    Serial.print(wifi_config.ssid);
-    Serial.print(" {");
-    Serial.print(wifi_config.bssid);
-    Serial.println("}");
-    WiFi.begin(wifi_config.ssid.c_str(), wifi_config.password.c_str(), 0, wifi_config.bssid_uint8t);
+    connectStrongest();
+    connect_timer.start();
 
     // Try continuously to connect WiFi
     while (!WiFi.isConnected()) {
@@ -251,15 +325,20 @@ namespace WiFiFunctions {
         resetCredentialsInterrupt();
       }
 
-      // Retry after interval
+      // Retry after interval, with a fresh scan for the strongest AP
       if (connect_timer.passed()) {
         Serial.print("[Try ");
         Serial.printf("%2d", n_try);
         Serial.print("] Failed to connect. WiFi-Status: ");
-        Serial.println(WiFi.status());
-        WiFi.disconnect();
+        Serial.print(WiFi.status());
+        Serial.print(", last reason: ");
+        Serial.print(last_disconnect_reason);
+        Serial.print(" (");
+        Serial.print(WiFi.disconnectReasonName((wifi_err_reason_t) last_disconnect_reason));
+        Serial.println(")");
         wifi_led.blinkBlocking(1, 250);
-        WiFi.begin(wifi_config.ssid.c_str(), wifi_config.password.c_str(), 0, wifi_config.bssid_uint8t);
+        connectStrongest();
+        connect_timer.start();
         n_try++;
       }
 
@@ -283,6 +362,10 @@ namespace WiFiFunctions {
     Serial.printf("%2d", n_try);
     Serial.print("] Connection established. IP: ");
     Serial.println(WiFi.localIP());
+
+    // Allow the core to reconnect by itself from now on (same AP),
+    // the main loop rescans for the strongest AP if that fails
+    WiFi.setAutoReconnect(true);
 
     initMDNS();
     return true;

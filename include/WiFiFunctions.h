@@ -59,6 +59,12 @@ namespace WiFiFunctions {
     // @return true if success, false if connecting fails
     bool initWiFi();
 
+    // => Scan for the configured SSID and connect to the strongest AP
+    void connectStrongest();
+
+    // => Reconnect after a lost connection (rescans for the strongest AP)
+    void reconnect();
+
     // => Start AP mode server and ask for local WiFi credentials.
     // @return true if success, false if server could no be started
     bool startAPServer(AsyncWebServer *server, DNSServer &dns_server);
