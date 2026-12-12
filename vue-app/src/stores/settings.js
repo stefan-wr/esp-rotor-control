@@ -124,7 +124,13 @@ export const useSettingsStore = defineStore('settings', () => {
         mqttHasPassword: false,
         mqttTopic: '',
         mqttBaseTopic: '',
-        mqttConnected: false
+        mqttConnected: false,
+        rotctldEnabled: false,
+        rotctldPort: 4533,
+        rotctldControl: true,
+        rotctldParkAz: 0,
+        rotctldClients: 0,
+        rotctldListening: false
     });
 
     // Default URL of the list of available firmware versions

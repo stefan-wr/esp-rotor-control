@@ -157,6 +157,21 @@
         "stop": "beliebiger Inhalt stoppt den Rotor"
       }
     },
+    "rotctld": {
+      "title": "Hamlib rotctld",
+      "dscr": "Netzwerkschnittstelle kompatibel zu Hamlibs rotctld, für Programme wie gpredict, PstRotator oder rotctl (Hamlib-Rotormodell 2, NET rotctl). Änderungen werden sofort übernommen.",
+      "enabled": "Aktiviert",
+      "port": "TCP-Port",
+      "control": "Steuerung erlauben",
+      "parkAz": "Park-Azimut (°)",
+      "btnDscr": "rotctld-Einstellungen speichern und Server neu starten.",
+      "invalid": "Ungültige Eingabe: Port 1 bis 65535 (nicht der Port des Webservers), Park-Azimut 0 bis 449.",
+      "statusOff": "Aus",
+      "statusNotListening": "Nicht aktiv",
+      "statusClients": "Keine Clients | 1 Client | {n} Clients",
+      "usageTitle": "Verwendung",
+      "usage": "Unterstützte Befehle: P (set_pos), p (get_pos), S (stop), K (park), M (move), R (reset), _ (get_info), s (get_status), \\dump_state und q (quit), auch mit dem Präfix '+' für erweiterte Antworten. Die Elevation wird ignoriert und als 0 gemeldet. Ohne 'Steuerung erlauben' können nur Position und Status gelesen werden, Stopp funktioniert weiterhin. Eine manuelle Drehung (M) wird gestoppt, wenn ihr Client die Verbindung trennt. rotctld hat keine Anmeldung: Wer den Port erreicht, kann den Rotor steuern."
+    },
     "firmware": {
       "title": "Firmware Version",
       "dscr": "Suche nach vefügbaren Firmware Versionen.",

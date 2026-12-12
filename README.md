@@ -37,6 +37,7 @@
 * [Users & Roles](#users--roles)
 * [Reverse Proxy](#reverse-proxy)
 * [MQTT](#mqtt)
+* [Hamlib rotctld](#hamlib-rotctld)
 * [Security](#security)
 
 
@@ -151,7 +152,7 @@ Several users can log in to the UI, each with one role:
 |---|---|
 | View only | See the rotor position and state. |
 | Rotate | Everything of *View only*, plus control the rotor (manual and automatic rotation, speed, favorites, lock) and the local UI and feature settings. |
-| Admin | Everything, incl. system settings, calibration, I/O pins, MQTT, user management, reboot, disconnect and firmware updates. |
+| Admin | Everything, incl. system settings, calibration, I/O pins, MQTT, rotctld, user management, reboot, disconnect and firmware updates. |
 
 Admins manage users under `Settings > Users` (up to 8 users). The controller enforces the roles on every HTTP route and on every WebSocket message, the UI only hides what a role can't use. The last admin can't be deleted or demoted.
 
@@ -200,6 +201,24 @@ RotorControl can publish its state to an MQTT broker and be controlled through i
 State is published on change (angle ≥ 0.5°, rotation, target or speed) at most 4 times per second, and at least every 30 s. A manual rotation (`cw`/`ccw`) started via MQTT is stopped when the broker connection is lost. The UI lock and the UI user roles do not apply to MQTT commands: anyone who can publish to the command topics can control the rotor, so restrict them with the broker's own access control.
 
 Example: `mosquitto_pub -h broker -t rotorcontrol/rotor/set/target -m 225`
+
+## Hamlib rotctld
+RotorControl can act as a Hamlib `rotctld` server, so programs that talk to rotctld over the network (gpredict, PstRotator, rotctl, ...) can control the rotor. In Hamlib this is rotator model 2 (NET rotctl), e.g. `rotctl -m 2 -r rotor.local:4533`. Enable it under `Settings > System > Hamlib rotctld`: TCP port (default 4533), whether clients may control the rotor or only read position and status, and the park azimuth. Changes are applied immediately, the card shows the number of connected clients (up to 4; when all slots are in use, the client idle the longest is dropped).
+
+| Command | Long form | Function |
+|---|---|---|
+| `P az el` | `\set_pos` | Rotate to azimuth 0 to 449 (-180 to 0 is mapped to 180 to 360), elevation is ignored. Uses the overlap region and smooth speed like the UI. |
+| `p` | `\get_pos` | Current azimuth, elevation is always 0 |
+| `S` | `\stop` | Stop the rotor (also allowed without control permission) |
+| `K` | `\park` | Rotate to the park azimuth |
+| `M dir speed` | `\move` | Manual rotation: `8`/`LEFT`/`CCW` or `16`/`RIGHT`/`CW`. Speed 1 to 100 sets the max speed, -1 keeps it. |
+| `R n` | `\reset` | Stops the rotor |
+| `_` | `\get_info` | Model and firmware version |
+| `s` | `\get_status` | Status flags (`MOVING MOVING_AZ MOVING_LEFT`/`MOVING_RIGHT`) |
+| | `\dump_state` | Protocol version 1 and limits (`min_az=0`, `max_az=449`, `rot_type=Az`) |
+| `q` | | Close the connection |
+
+The extended response protocol (`+p`, `;p`, ...) is supported. A manual rotation started with `M` is stopped when its client disconnects. Like MQTT, rotctld has no login and the UI lock does not apply: anyone who can reach the port can control the rotor, so keep it in your local network or VPN.
 
 ## Security
 While RotorControl can be used to control a rotator over the internet, it is strongly recommended to do so only via a VPN connection to your network!

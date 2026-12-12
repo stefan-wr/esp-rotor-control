@@ -10,6 +10,7 @@
 #include <Screen.h>             // Exposes Global: screen
 #include <RotorSocket.h>
 #include <Mqtt.h>
+#include <Rotctld.h>
 #include <Users.h>
 
 #define SOCKET_URL "/ws"
@@ -56,6 +57,7 @@ namespace RotorSocket {
         websocket.textAll(lock_msg);
         Settings::sendSettings();
         Mqtt::sendSettings();
+        Rotctld::sendSettings();
         Pins::send();
         rotor_ctrl.messenger.sendSpeed();
         rotor_ctrl.messenger.sendCalibration();
@@ -307,6 +309,16 @@ namespace RotorSocket {
                         mqtt_password.isNull() ? nullptr : &password,
                         doc["mqttTopic"] | Mqtt::config.topic);
         Mqtt::sendSettings();
+      }
+
+      // Hamlib rotctld, all keys are sent together by the UI. Distribute current values even if invalid.
+      JsonVariant rotctld_enabled = doc["rotctldEnabled"];
+      if (!rotctld_enabled.isNull()) {
+        Rotctld::setConfig(rotctld_enabled.as<bool>(),
+                           doc["rotctldPort"] | Rotctld::config.port,
+                           doc["rotctldControl"] | Rotctld::config.allow_control,
+                           doc["rotctldParkAz"] | Rotctld::config.park_az);
+        Rotctld::sendSettings();
       }
 
       // Screen

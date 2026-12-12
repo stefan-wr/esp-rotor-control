@@ -23,12 +23,13 @@
 #include <RotorSocket.h>      // Exposes Global: websocket 
 #include <RotorServer.h>      // Exposes Global: rotor_server 
 #include <Mqtt.h>
+#include <Rotctld.h>
 
 #define HAS_SCREEN true
 //#define COUNT_LOOP_CYCLE_TIME
 
 // Software version
-const String version = "0.15.0";
+const String version = "0.16.0";
 
 // ESP ID
 String esp_id = "";
@@ -141,6 +142,7 @@ void setup() {
   Settings::initBuffer();
   Settings::loadConfig();
   Mqtt::loadConfig();
+  Rotctld::loadConfig();
 
   // Initialise screen
   if (has_screen) {
@@ -197,6 +199,9 @@ void setup() {
 
     // Start MQTT client, connects in the background
     Mqtt::begin();
+
+    // Start Hamlib rotctld server
+    Rotctld::begin();
   }
 }
 
@@ -323,6 +328,11 @@ void loop() {
   // MQTT: publish state, apply config changes
   if (in_station_mode && !firmware.is_updating) {
     Mqtt::loop();
+  }
+
+  // Hamlib rotctld: accept clients, execute their commands
+  if (in_station_mode && !firmware.is_updating) {
+    Rotctld::loop();
   }
 
   // Start a rotation that waited for the reverse delay
