@@ -17,6 +17,15 @@
           {{ currentTime }}
         </span>
       </div>
+      <div class="flex-vc gap-half">
+        <span class="small txt-dark">{{ $t('compass.utcTime') }}</span>
+        <span
+          class="label-value medium bold monospace flex-cc no-select"
+          :title="$t('compass.utcTimeDscr')"
+        >
+          {{ currentUtcTime }}
+        </span>
+      </div>
     </div>
 </template>
 
@@ -41,6 +50,15 @@ const currentTime = computed(() => {
   let time = String(today.value.getHours()).padStart(2, '0') + ':';
   time += String(today.value.getMinutes()).padStart(2, '0') + ':';
   time += String(today.value.getSeconds()).padStart(2, '0');
+  return time;
+});
+
+// Current UTC time label
+// ----------------------
+const currentUtcTime = computed(() => {
+  let time = String(today.value.getUTCHours()).padStart(2, '0') + ':';
+  time += String(today.value.getUTCMinutes()).padStart(2, '0') + ':';
+  time += String(today.value.getUTCSeconds()).padStart(2, '0');
   return time;
 });
 

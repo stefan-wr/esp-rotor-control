@@ -54,8 +54,10 @@
     "position": "Position",
     "targetPosition": "Zielposition",
     "target": "Ziel",
-    "time": "Uhrzeit",
-    "timeDscr": "Die aktuelle Systemzeit"
+    "time": "Ortszeit",
+    "timeDscr": "Die aktuelle Ortszeit dieses Geräts",
+    "utcTime": "UTC",
+    "utcTimeDscr": "Die aktuelle Uhrzeit in UTC"
   },
   "manualRotation": {
     "title": "Manuelle Rotation",
