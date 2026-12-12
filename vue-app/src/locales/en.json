@@ -179,6 +179,21 @@
         "stop": "any payload stops the rotor"
       }
     },
+    "rotctld": {
+      "title": "Hamlib rotctld",
+      "dscr": "Network interface compatible with Hamlib's rotctld, for programs like gpredict, PstRotator or rotctl (Hamlib rotator model 2, NET rotctl). Changes are applied immediately.",
+      "enabled": "Enabled",
+      "port": "TCP port",
+      "control": "Allow control",
+      "parkAz": "Park azimuth (°)",
+      "btnDscr": "Save rotctld settings and restart the server.",
+      "invalid": "Invalid input: port 1 to 65535 (not the web server's port), park azimuth 0 to 449.",
+      "statusOff": "Off",
+      "statusNotListening": "Not running",
+      "statusClients": "No clients | 1 client | {n} clients",
+      "usageTitle": "Usage",
+      "usage": "Supported commands: P (set_pos), p (get_pos), S (stop), K (park), M (move), R (reset), _ (get_info), s (get_status), \\dump_state and q (quit), also with the extended response prefix '+'. Elevation is ignored and reported as 0. Without 'Allow control' only position and status can be read, stop still works. A manual rotation (M) is stopped when its client disconnects. rotctld has no login: anyone who can reach the port can control the rotor."
+    },
     "update": {
       "title": "Firmware Update",
       "dscr": "Update the firmware by uploading a new firmware file.",
